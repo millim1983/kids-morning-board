@@ -26,4 +26,7 @@
 `index.html` 의 `START` · `END` · `OPEN` · `PHASES` · `HOL` · `SCHED` 를 고친다.
 
 ## 배포
-GitHub Pages (main 브랜치 루트). push 하면 1-2분 뒤 반영된다.
+- 정본 주소 : https://kids-morning-board.vercel.app (Vercel 프로젝트 kids-morning-board, GitHub 저장소 연결)
+- main 에 push 하면 Vercel 과 GitHub Pages 가 함께 다시 배포된다
+- 예비 주소 : https://millim1983.github.io/kids-morning-board/
+- 수동 배포 : `npx vercel@latest deploy --prod --yes` (로그인 만료 시 `npx vercel@latest login`, 입력 창이 있는 곳에서 실행)
