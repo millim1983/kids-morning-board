@@ -15,13 +15,14 @@
 <title>아침 보드</title>
 <link rel="preload" href="fonts/Galmuri11-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* 레이아웃: 시간에 따라 바뀌는 하늘 위에 픽셀 패널 3단(아침 준비 · 오늘의 퀘스트 · 오늘 일정), 아래 HUD 띠, 맨 아래 잔디 · 흙 블록 */
+/* 레이아웃: 시간별 하늘 위 픽셀 패널 3단. 아침 모드(아침 준비 · 오늘은 무슨 날 · 오늘 일정) / 저녁 모드 19시부터(집에 오면 · 숙제와 공부 · 잠자리 준비), 아래 HUD 띠, 맨 아래 잔디 · 흙 블록 */
 @font-face{font-family:"Galmuri11";src:url("fonts/Galmuri11.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Galmuri11";src:url("fonts/Galmuri11-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
 :root{
   --ink:#2a2622; --ink2:#5a5148; --paper:#fff6e4; --paper2:#f3e6c8; --wood:#b87a3e; --wood-d:#7c4d22; --wood-l:#d9a066;
   --slot:#4a4038; --slot-l:#6b5d50; --grass:#5cbf4a; --grass-d:#3f9a33; --dirt:#8b5a2b; --dirt-d:#6e4420; --dirt-l:#a06a38;
   --gem:#4fd6e0; --gem-d:#2a8fa0; --gold:#ffd23f; --heart:#e8483c; --xp:#7fe05a; --xp-d:#3f9a33; --done:#e2f6d6;
+  --night:#3a3f7a; --night-l:#5a62a8;
   --sky1:#7ec8ff; --sky2:#d4f0ff;
   --f-pixel:"Galmuri11","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   color-scheme:light;
@@ -69,6 +70,7 @@ body.night .stars{opacity:1}
   clip-path:polygon(0 8px,8px 8px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px))}
 .plaque{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--wood);color:#fff;margin:-14px -14px 12px;padding:8px 14px;
   border-bottom:4px solid var(--wood-d);box-shadow:inset 0 4px 0 var(--wood-l);text-shadow:2px 2px 0 var(--wood-d)}
+body.evening .cols .plaque{background:var(--night);border-bottom-color:#22264f;box-shadow:inset 0 4px 0 var(--night-l);text-shadow:2px 2px 0 #22264f}
 .plaque h2{font-size:1.2rem;display:flex;align-items:center;gap:8px}
 .plaque .cnt{font-size:1.05rem;font-variant-numeric:tabular-nums}
 .pix{display:block;image-rendering:pixelated;shape-rendering:crispEdges;flex:none}
@@ -77,7 +79,6 @@ body.night .stars{opacity:1}
 .top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}
 .clock{font-weight:700;font-size:clamp(4rem,9.5vw,7.6rem);line-height:.9;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em;
   text-shadow:6px 6px 0 var(--ink),0 6px 0 var(--ink),6px 0 0 var(--ink)}
-.clock .sec{font-size:.3em;margin-left:.15em;opacity:.9}
 .datecol{display:flex;flex-direction:column;gap:8px;min-width:0;color:#fff;text-shadow:3px 3px 0 var(--ink)}
 .hello{font-weight:700;font-size:clamp(1.3rem,2.5vw,1.9rem)}
 .date{font-size:clamp(1.05rem,1.8vw,1.35rem)}
@@ -85,6 +86,9 @@ body.night .stars{opacity:1}
 .chip{font-size:.9rem;padding:4px 10px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:3px 3px 0 rgba(0,0,0,.25)}
 .chip.dk{background:var(--ink);color:var(--gold)}
 .chip.gd{background:var(--gold)}
+.chip.bus{background:var(--gold);font-weight:700;font-size:1.05rem}
+.chip.bus.hurry{background:var(--heart);color:#fff}
+.chip.nt{background:var(--night);color:#fff}
 .weather{display:grid;grid-template-columns:auto auto;gap:0 12px;align-items:center;min-width:230px}
 .weather .ic{font-size:2.5rem;line-height:1;grid-row:span 2}
 .weather .temp{font-weight:700;font-size:2.1rem;line-height:1}
@@ -95,21 +99,44 @@ body.night .stars{opacity:1}
 /* 가운데 3단 */
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
 .list{display:flex;flex-direction:column;gap:8px}
-.task{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:10px;align-items:center;min-height:58px;padding:5px 6px;width:100%;text-align:left;
+.grp{font-weight:700;font-size:.95rem;color:var(--wood-d);margin:4px 0 -2px}
+.task{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:10px;align-items:center;min-height:56px;padding:5px 6px;width:100%;text-align:left;
   background:var(--paper2);border:3px solid var(--ink);cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08);transition:transform .08s}
 .task:active{transform:translateY(3px);box-shadow:none}
 .task .ic{width:44px;height:44px;background:var(--slot);display:grid;place-items:center;box-shadow:inset 3px 3px 0 #2c2620,inset -3px -3px 0 var(--slot-l)}
-.task .t{font-size:1.12rem;font-weight:700}
+.task .t{font-size:1.08rem;font-weight:700}
 .task .pt{display:block;font-size:.78rem;font-weight:400;color:var(--ink2)}
 .task .ck{width:44px;height:44px;background:#fff;border:3px solid var(--ink);display:grid;place-items:center;box-shadow:inset -3px -3px 0 var(--paper2)}
 .task.on{background:var(--done)}
 .task.on .t{color:var(--grass-d)}
 .task.on .ck{background:var(--grass);box-shadow:inset -3px -3px 0 var(--grass-d)}
+body.evening .list{gap:6px}
+body.evening .task{min-height:48px;padding:3px 6px;grid-template-columns:42px minmax(0,1fr) 42px}
+body.evening .task .ic,body.evening .task .ck{width:38px;height:38px}
+body.evening .row{padding:4px 8px}
+.task.bonus{border-style:dashed;background:#fff}
+.task.bonus .t::after{content:" 보너스";font-size:.75rem;color:#fff;background:var(--gem-d);padding:1px 6px;margin-left:6px;vertical-align:2px}
+.task.bonus.on{background:var(--done);border-style:solid}
 .bar{display:flex;gap:3px;height:16px}
 .bar i{flex:1;background:var(--paper2);border:2px solid var(--ink)}
 .bar i.on{background:var(--xp);box-shadow:inset 0 -4px 0 var(--xp-d)}
 .clear{margin-top:10px;padding:8px 10px;background:var(--gold);border:3px solid var(--ink);font-weight:700;text-align:center;box-shadow:inset 0 -4px 0 #e0a800}
 .focus{font-size:.9rem;color:var(--ink2);margin:-4px 0 10px}
+
+/* 오늘은 무슨 날 */
+.daycard{display:flex;flex-direction:column;gap:8px}
+.hero{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;align-items:center;padding:12px;border:3px solid var(--ink);background:var(--paper2)}
+.hero.fav{background:var(--gold);box-shadow:inset 0 -5px 0 #e0a800;animation:glow 1.6s steps(2) infinite}
+.hero .slot{width:60px;height:60px;background:var(--slot);display:grid;place-items:center;box-shadow:inset 3px 3px 0 #2c2620,inset -3px -3px 0 var(--slot-l)}
+.hero .k{font-size:.85rem;color:var(--ink2)}
+.hero .big{font-weight:700;font-size:1.3rem;line-height:1.25}
+.hero.fav .k{color:var(--ink)}
+.daycard{gap:6px}
+.mini{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:3px 8px;border:3px solid var(--ink);background:#fff}
+.mini .slot{width:32px;height:32px;background:var(--slot);display:grid;place-items:center}
+.mini .t{font-weight:700}
+.mini .when{font-size:.9rem;color:var(--wood-d);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini.now{background:var(--gold)}
 
 .mc{margin-top:12px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:3px solid var(--ink)}
 .mc .slot{width:52px;height:52px;background:var(--slot);display:grid;place-items:center;box-shadow:inset 3px 3px 0 #2c2620,inset -3px -3px 0 var(--slot-l)}
@@ -120,14 +147,15 @@ body.night .stars{opacity:1}
 .mc.off{background:var(--paper2);border-style:dashed}
 @keyframes glow{50%{box-shadow:0 0 0 4px var(--gold)}}
 
-.sched{display:flex;flex-direction:column;gap:4px}
-.row{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;padding:7px 8px;font-size:1rem;border-left:6px solid transparent}
+.sched{display:flex;flex-direction:column;gap:3px}
+.sched.withtop{margin-top:14px;padding-top:12px;border-top:3px dashed var(--paper2)}
+.row{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;padding:6px 8px;font-size:.98rem;border-left:6px solid transparent}
 .row .tm{font-weight:700;color:var(--wood-d);font-variant-numeric:tabular-nums}
 .row .amt{display:block;font-size:.8rem;color:var(--ink2)}
 .row.past{opacity:.5}
 .row.now{background:var(--gold);border-left-color:var(--ink);box-shadow:inset 0 -4px 0 #e0a800}
 .row.now .tm::before{content:"▶ "}
-.row.mcrow .w{color:var(--grass-d);font-weight:700}
+.row.mcrow .w,.row.fav .w{color:var(--grass-d);font-weight:700}
 
 /* HUD */
 .hud{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,.75fr)) auto;gap:14px;align-items:stretch}
@@ -183,6 +211,9 @@ body.night .stars{opacity:1}
 .frow{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center}
 .frow.two{grid-template-columns:minmax(0,1fr) auto}
 .frow.mcr{grid-template-columns:100px 120px 100px auto}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days button{background:#fff;border:3px solid var(--ink);padding:6px 12px;cursor:pointer}
+.days button[aria-pressed="true"]{background:var(--grass);color:#fff}
 input[type=text],input[type=number],input[type=time],select,textarea{font:inherit;font-size:1rem;padding:8px 10px;border:3px solid var(--ink);background:#fff;color:var(--ink);width:100%;min-width:0;border-radius:0}
 textarea{min-height:110px;font-size:.75rem;font-family:ui-monospace,Consolas,monospace}
 .btn{background:var(--paper2);border:3px solid var(--ink);padding:8px 12px;cursor:pointer;white-space:nowrap}
@@ -195,7 +226,7 @@ textarea{min-height:110px;font-size:.75rem;font-family:ui-monospace,Consolas,mon
 
 @media (max-width:1050px){
   .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .cols .sch{grid-column:1/-1}
+  .cols .col3{grid-column:1/-1}
   .hud{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hud .lvp{grid-column:1/-1}
 }
@@ -234,28 +265,16 @@ textarea{min-height:110px;font-size:.75rem;font-family:ui-monospace,Consolas,mon
   </header>
 
   <main class="cols">
-    <section class="panel" aria-label="아침 준비">
-      <div class="plaque"><h2 id="mTitle">아침 준비</h2><span class="cnt" id="mCount"></span></div>
-      <div class="list" id="mList"></div>
-      <div id="mDone"></div>
-    </section>
-    <section class="panel" aria-label="오늘의 퀘스트">
-      <div class="plaque"><h2 id="dTitle">오늘의 퀘스트</h2><span class="cnt" id="dCount"></span></div>
-      <p class="focus" id="focus"></p>
-      <div class="list" id="dList"></div>
-      <div id="mcCard"></div>
-    </section>
-    <section class="panel sch" aria-label="오늘 일정">
-      <div class="plaque"><h2 id="sTitle">오늘 일정</h2><span class="cnt" id="typeName"></span></div>
-      <div class="sched" id="sched"></div>
-    </section>
+    <section class="panel col1"><div class="plaque"><h2 id="t1"></h2><span class="cnt" id="n1"></span></div><div id="b1"></div></section>
+    <section class="panel col2"><div class="plaque"><h2 id="t2"></h2><span class="cnt" id="n2"></span></div><div id="b2"></div></section>
+    <section class="panel col3"><div class="plaque"><h2 id="t3"></h2><span class="cnt" id="n3"></span></div><div id="b3"></div></section>
   </main>
 
   <footer class="hud">
     <div class="panel lvp">
       <div class="lvrow"><span class="lvnum" id="lvNum">1</span><span class="lvtitle" id="lvlTitle"></span><span class="lab" id="lvlXp" style="margin-left:auto"></span></div>
       <div class="lvrow"><div class="xp" id="xpBar"></div></div>
-      <div class="lvrow"><span class="lab">아침 하트</span><div class="hearts" id="hearts"></div></div>
+      <div class="lvrow"><span class="lab" id="heartLab">아침 하트</span><div class="hearts" id="hearts"></div></div>
     </div>
     <div class="panel"><span class="lab">보석 (마일리지)</span><span class="bigval" id="pts"></span></div>
     <div class="panel"><span class="lab">연속 달성</span><span class="bigval" id="streak"></span></div>
@@ -269,14 +288,17 @@ textarea{min-height:110px;font-size:.75rem;font-family:ui-monospace,Consolas,mon
 <script>
 (function(){
 "use strict";
-/* ---------- 날짜 도구 ---------- */
+/* ---------- 도구 ---------- */
 function pad(n){return String(n).padStart(2,"0")}
 function d2s(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function s2d(s){var p=s.split("-").map(Number);return new Date(p[0],p[1]-1,p[2])}
 function addDays(s,n){var d=s2d(s);d.setDate(d.getDate()+n);return d2s(d)}
 function diff(a,b){return Math.round((s2d(b)-s2d(a))/86400000)}
+function fmt(h){var H=Math.floor(h+1e-6),M=Math.round((h-H)*60);return H+":"+pad(M)}
+function hnum(t){var m=/^(\d{1,2}):(\d{2})/.exec(t||"");return m?(+m[1])+(+m[2])/60:12}
 var WD=["일","월","화","수","목","금","토"];
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function qp(k){try{return new URLSearchParams(location.search).get(k)}catch(e){return null}}
 
 /* ---------- 픽셀 아이콘 (8x8) ---------- */
 var PAL={k:"#2a2622",w:"#ffffff",y:"#ffd23f",o:"#d9a066",b:"#7c4d22",r:"#e8483c",c:"#4fd6e0",d:"#2a8fa0",g:"#5cbf4a",h:"#3f9a33",u:"#3d7fd9",p:"#f29bb0",s:"#9aa3ad",n:"#e9ecf5"};
@@ -303,7 +325,25 @@ var ICON={
  chest:["bbbbbbbb","boooooob","boooooob","bbbyybbb","booyyoob","boooooob","bbbbbbbb","........"],
  check:["........",".......w","......ww","w....ww.","ww..ww..",".wwww...","..ww....","........"],
  sun:["..y..y..","...yy...","y.yyyy.y",".yyyyyy.",".yyyyyy.","y.yyyy.y","...yy...","..y..y.."],
- home:["...rr...","..rrrr..",".rrrrrr.","rrrrrrrr",".oooooo.",".oobboo.",".oobboo.",".oobboo."]
+ home:["...rr...","..rrrr..",".rrrrrr.","rrrrrrrr",".oooooo.",".oobboo.",".oobboo.",".oobboo."],
+ moon:["..nnn...",".nnn....","nnn.....","nnn.....","nnn.....",".nnn....","..nnn...","........"],
+ bus:["yyyyyyy.","ywwywwy.","ywwywwyy","yyyyyyyy","yyyyyyyy",".kk..kk.",".kk..kk.","........"],
+ basket:["........","b.b.b.b.","bbbbbbbb","bobobobo","obobobob","bobobobo",".bbbbbb.","........"],
+ kitchen:["..kk..s.","..cc.sss",".cccc.s.",".cwcc.s.",".cwcc.s.",".cccc.s.",".cccc.s.","........"],
+ list:["wwwwwww.","wgkwkkw.","wwwwwww.","wgkwkkw.","wwwwwww.","wgkwkkw.","wwwwwww.","........"],
+ stretch:["u......u",".u.uu.u.","..uuuu..","...uu...","...uu...","..u..u..",".u....u.","u......u"],
+ bath:["c..c..c.",".c..c..c","........","wwwwwwww","wwwwwwww",".wwwwww.","..s..s..","........"],
+ scroll:["oooooooo","bwwwwwwb",".wkwkww.",".wwwwww.",".wkwkww.",".wwwwww.","bwwwwwwb","oooooooo"],
+ hanja:["rrrrrrrr","rwrrrwrr","rwwwrwrr","rwrrrwwr","rwwwrwrr","rwrrrwrr","rwwwwwwr","rrrrrrrr"],
+ kor:[".uuuuuu.",".uwwwwu.",".uwkkwu.",".uwwkwu.",".uwwkwu.",".uwwwwu.",".uuuuuu.","........"],
+ belt:["........","wwwwwwww","wwwwwwww","kkkkkkkk","kkkkkkkk",".kk..kk.","kk....kk","........"],
+ brush:["......rr",".....rrr","....bbr.","...bb...","..bb....",".bb.....","bb......","........"],
+ crane:["...p....","..pp...p",".ppp..pp","pppppppp",".pppppp.","..pppp..","...pp...","........"],
+ piano:["wkwkwwkw","wkwkwwkw","wkwkwwkw","wwwwwwww","wwwwwwww","wwwwwwww","bbbbbbbb","........"],
+ go:["kkoowwoo","kkoowwoo","oooooooo","ookkooww","ookkooww","oooooooo","wwookkoo","wwookkoo"],
+ school:["...rr...","..rrrr..","rrrrrrrr","wwwwwwww","wkwwwkww","wkwwwkww","wwwbbwww","wwwbbwww"],
+ snack:["........","..yyyy..",".yoyyoy.","yyyyyyyy","yoyyyoyy","yyyyyyyy",".yyyyyy.","........"],
+ toy:["..rrrr..","..rrrr..","uuuuuuuu","uuuuuuuu","gg....yy","gg....yy","gg....yy","........"]
 };
 var NS="http://www.w3.org/2000/svg";
 function pix(name,size){
@@ -313,6 +353,14 @@ function pix(name,size){
     r.setAttribute("x",x);r.setAttribute("y",y);r.setAttribute("width",1.02);r.setAttribute("height",1.02);r.setAttribute("fill",PAL[ch]);svg.appendChild(r)}
   return svg;
 }
+
+/* ---------- 학기 중 학교 · 방과후 · 학원 ---------- */
+var BUS="7:35";
+var AFTER={1:{t:"영어 방과후 (ASRP)",ic:"lang"},2:{t:"미술 방과후",ic:"brush"},3:{t:"영어 방과후 (ASRP)",ic:"lang"},4:{t:"종이접기 방과후",ic:"crane",fav:true},5:{t:"바둑, 체스 방과후",ic:"go"}};
+var ACAD={1:[{t:"태권도",ic:"belt",s:18,e:19}],2:[{t:"미술 학원",ic:"brush",s:17.5,e:18.5}],3:[{t:"태권도",ic:"belt",s:18,e:19}],4:[{t:"미술 학원",ic:"brush",s:17.5,e:18.5}],5:[{t:"태권도",ic:"belt",s:18,e:19}]};
+/* 저녁 학습지 돌림 (앞 2개 필수, 3번째 보너스). 목요일은 마인크래프트 하는 날 */
+var STUDY={math:["수학 문제집 15분","math"],kor:["국어 문제집 15분","kor"],hanja:["한자 급수 15분","hanja"],idiom:["사자성어, 고사성어 15분","scroll"]};
+var ROT={1:["math","hanja","kor"],2:["kor","idiom","math"],3:["math","kor","hanja"],4:[],5:["hanja","idiom","kor"]};
 
 /* ---------- 방학 계획 (2026 겨울) ---------- */
 var START="2026-12-23", END="2027-03-01", OPEN="2027-03-02";
@@ -329,20 +377,19 @@ var PHASES=[
  {id:"check",name:"개학 전 점검",from:"2027-02-27",to:"2027-03-01",focus:"책가방 싸기, 일찍 자기"}
 ];
 function phaseOf(s){for(var i=0;i<PHASES.length;i++){if(s>=PHASES[i].from&&s<=PHASES[i].to)return PHASES[i]}return null}
-var ITEM={math:["수학 연산 1장","math"],book:["책 읽기 20분","book"],move:["운동, 바깥 놀이","move"],diary:["일기 쓰기","pencil"],camp:["캠프 다녀오기","camp"],homework:["숙제하기","pencil"],lang:["외국어","lang"]};
+var ITEM={math:["수학 연산 1장","math"],book:["책 읽기 20분","book"],move:["운동, 바깥 놀이","move"],diary:["일기 쓰기","pencil"],camp:["캠프 다녀오기","camp"],lang:["외국어","lang"]};
 var SCHED={
- school:[["7:30","일어나기, 아침 준비"],["8:20","학교 가기"],["하교 후","간식, 쉬기"],["오후","숙제"],["저녁","책 읽기 20분, 일기"],["21:00","잠자리"]],
- routine:[["8:00","일어나기, 아침"],["9:00","수학 연산","10 - 15분"],["9:20","책 읽기","20분"],["9:40","{lang}","15분"],["10:00","바깥 놀이, 운동, 특강","12시까지"],["오후","자유 놀이, 체험, 친구"],["저녁","일기, 다음 날 준비"],["21:00","잠자리"]],
- prep:[["7:30","일어나기 (학교 가는 시간처럼)"],["8:30","수학, 세 자리 수 미리 보기","15분"],["8:50","책 읽기","20분"],["9:10","{lang}","15분"],["오전","바깥 놀이, 운동"],["오후","학용품 준비, 자유 놀이"],["저녁","일기, 책가방 정리 연습"],["21:00","잠자리"]],
- half:[["8:00","일어나기, 아침"],["9:00","수학 연산","10분"],["9:20","책 읽기","20분"],["낮","가족 행사, 설 준비"],["저녁","일기"],["21:00","잠자리"]],
- camp:[["아침","캠프 준비물 스스로 챙기기"],["오전","{camp}"],["귀가 후","쉬기, 간식"],["저녁","책 읽기 20분, 일기"],["21:00","잠자리"]],
- sat:[["오전","체험의 날 (박물관, 과학관, 도서관, 스케이트장)"],["오후","자유 놀이"],["저녁","책 읽기 20분"],["21:30","잠자리"]],
- sun:[["하루","쉬는 날"],["저녁","책 읽기, 다음 주 준비"],["21:00","잠자리"]],
- holiday:[["하루","가족과 함께"],["저녁","책 읽기 20분"],["21:00","잠자리"]],
- free:[["아침","늦잠 괜찮아요"],["낮","방학 계획표 만들기, 하고 싶은 것 정하기"],["저녁","책 읽기 20분, 일기"],["21:00","잠자리"]],
+ routine:[["8:00","일어나기, 아침"],["9:00","수학 연산","10 - 15분"],["9:20","책 읽기","20분"],["9:40","{lang}","15분"],["10:00","바깥 놀이, 운동, 특강","12시까지"],["오후","자유 놀이, 체험, 친구"],["저녁","일기, 다음 날 준비"]],
+ prep:[["7:30","일어나기 (학교 가는 시간처럼)"],["8:30","수학, 세 자리 수 미리 보기","15분"],["8:50","책 읽기","20분"],["9:10","{lang}","15분"],["오전","바깥 놀이, 운동"],["오후","학용품 준비, 자유 놀이"],["저녁","일기, 책가방 정리 연습"]],
+ half:[["8:00","일어나기, 아침"],["9:00","수학 연산","10분"],["9:20","책 읽기","20분"],["낮","가족 행사, 설 준비"],["저녁","일기"]],
+ camp:[["아침","캠프 준비물 스스로 챙기기"],["오전","{camp}"],["귀가 후","쉬기, 간식"],["저녁","책 읽기 20분, 일기"]],
+ sat:[["오전","체험의 날 (박물관, 과학관, 도서관, 스케이트장)"],["오후","자유 놀이"]],
+ sun:[["하루","쉬는 날"],["오후","가족 시간, 내일 준비"]],
+ holiday:[["하루","가족과 함께"]],
+ free:[["아침","늦잠 괜찮아요"],["낮","방학 계획표 만들기, 하고 싶은 것 정하기"],["저녁","책 읽기 20분, 일기"]],
  trip:[["여행","가족 여행"],["저녁","책 읽기 (가져간 책)"],["저녁","여행 일기 (그림과 한 줄)"]]
 };
-var TYPE_ITEMS={school:["homework","book","diary"],routine:["math","book","lang","move","diary"],prep:["math","book","lang","move","diary"],half:["math","book","diary"],camp:["camp","book","diary"],sat:["book","move"],sun:["book"],holiday:["book"],free:["book","diary"]};
+var TYPE_ITEMS={school:[],routine:["math","book","lang","move","diary"],prep:["math","book","lang","move","diary"],half:["math","book","diary"],camp:["camp","book","diary"],sat:["book","move"],sun:["book"],holiday:["book"],free:["book","diary"]};
 var TYPE_NAME={school:"학교 가는 날",routine:"루틴 데이",prep:"2학년 준비",half:"루틴 절반",camp:"캠프 가는 날",sat:"체험의 날",sun:"쉬는 날",holiday:"공휴일",free:"자유로운 날"};
 
 function dayPlan(s){
@@ -357,18 +404,18 @@ function dayPlan(s){
   else if(ph.id==="prep")type="prep";
   else type="routine";
   var lang=(wd===1||wd===3||wd===5)?"영어 15분":"중국어 15분";
-  return {s:s,wd:wd,vac:vac,ph:ph,type:type,trip:s>=TRIP_FROM&&s<=TRIP_TO&&type==="routine",lang:lang,
+  return {s:s,wd:wd,vac:vac,ph:ph,type:type,school:type==="school",trip:s>=TRIP_FROM&&s<=TRIP_TO&&type==="routine",lang:lang,
     camp:ph&&ph.id==="eng"?"영어캠프":"중국어캠프",hol:HOL[s]||"",items:TYPE_ITEMS[type]};
 }
-function itemLabel(k,p){return k==="lang"?p.lang:(k==="camp"?p.camp+" 다녀오기":ITEM[k][0])}
 
 /* ---------- 저장 ---------- */
 var KEY="morning-board-v1";
 var DEF={
-  name:"",pin:"0000",
+  v:2,name:"",pin:"0000",
   loc:{name:"서울",lat:37.5665,lon:126.978},
   morning:[{id:"wake",t:"스스로 일어나기",ic:"wake"},{id:"bed",t:"이불 정리",ic:"bed"},{id:"wash",t:"세수, 양치",ic:"wash"},{id:"dress",t:"옷 입기",ic:"dress"},{id:"eat",t:"아침 먹기",ic:"eat"},{id:"bag",t:"가방, 준비물 챙기기",ic:"bag"}],
-  mc:[{wd:4,start:"19:00",min:40},{wd:6,start:"14:00",min:60}],
+  mc:[{wd:4,start:"20:20",min:40},{wd:6,start:"14:00",min:60}],
+  piano:{dec:[1,5],normal:[1,3,5]},
   rewards:[
     {id:"r1",t:"마인크래프트 10분 더",cost:100},
     {id:"r2",t:"간식 하나 고르기",cost:80},
@@ -386,21 +433,52 @@ function load(){
   var o=null;try{o=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
   st=Object.assign(JSON.parse(JSON.stringify(DEF)),o||{});
   st.morning.forEach(function(m){if(!m.ic){var d=DEF.morning.filter(function(x){return x.id===m.id})[0];m.ic=d?d.ic:"star"}});
-  try{var q=new URLSearchParams(location.search).get("name");if(q&&!st.name){st.name=q.slice(0,12);save()}}catch(e){}
+  if(!st.v||st.v<2){st.mc.forEach(function(x){if(x.wd===4&&x.start==="19:00")x.start="20:20"});if(!st.piano)st.piano=JSON.parse(JSON.stringify(DEF.piano));st.v=2;save()}
+  var q=qp("name");if(q&&!st.name){st.name=q.slice(0,12);save()}
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 
+/* ---------- 하루 목록 ---------- */
+function pianoDays(s){return s<="2026-12-31"?st.piano.dec:st.piano.normal}
+function pianoStart(wd){var a=ACAD[wd]||[];return a.some(function(x){return x.s<=17.5})?18.5:17.5}
+function morningList(){return st.morning.map(function(m){return {key:"m:"+m.id,t:m.t,ic:m.ic||"star",pts:5,req:true}})}
+function dayList(s){var p=dayPlan(s);return p.items.map(function(k){var it=ITEM[k];return {key:"d:"+k,t:k==="lang"?p.lang:(k==="camp"?p.camp+" 다녀오기":it[0]),ic:it[1],pts:10,req:true}})}
+function eveGroups(s){
+  var p=dayPlan(s),wd=p.wd,G={home:[],study:[],sleep:[]};
+  function I(k,t,ic,pts,req,gate){return {key:"e:"+k,t:t,ic:ic,pts:pts,req:req!==false,gate:!!gate}}
+  if(p.school){
+    G.home=[I("hands","손 씻기","wash",5,1,1),I("change","옷 갈아입기","dress",5,1,1),I("laundry","옷 세탁실에 갖다 놓기","basket",5,1,1),I("bagout","가방 비우기","bag",5,1,1),I("kitchen","숟가락, 간식통, 물병","kitchen",5,1,1)];G.home[4].sub="주방에 갖다 놓기";G.home[2].t="옷 세탁실에";G.home[2].sub="벗은 옷 갖다 놓기";
+    G.study=[I("hwcheck","숙제 확인하기","list",5,1,1),I("hw","숙제하기","pencil",10,1,1)];
+    var r=ROT[wd]||[];
+    r.forEach(function(k,i){var sd=STUDY[k];G.study.push(I("st-"+k,sd[0],sd[1],15,i<2))});
+    G.study.splice(2+Math.min(2,r.length),0,I("book","책 읽기 10분 (짧은 책)","book",10,1));
+  }else{
+    if(p.vac)G.home.push(I("toy","장난감 정리","toy",5,1,1));
+    if(wd===0||p.s===addDays(OPEN,-1))G.home.push(I("bagready","내일 가방 챙기기","bag",5,1,1));
+    G.study.push(I("book","책 읽기 10분 (짧은 책)","book",10,1));
+  }
+  G.sleep=[I("stretch","스트레칭","stretch",5,1),I("bathe","씻기","bath",5,1)];
+  return G;
+}
+function eveList(s){var G=eveGroups(s);return G.home.concat(G.study,G.sleep)}
+function mcToday(s){var wd=s2d(s).getDay();return st.mc.filter(function(x){return x.wd===wd})[0]||null}
+function allDone(list,c){return list.filter(function(i){return i.req}).every(function(i){return c[i.key]})}
+function mcOpen(s){
+  var t=mcToday(s),c=st.checks[s]||{};if(!t)return false;
+  if(hnum(t.start)>=19){var g=eveList(s).filter(function(i){return i.gate});if(g.length)return g.every(function(i){return c[i.key]})}
+  var d=dayList(s);return d.length?allDone(d,c):true;
+}
+
 /* ---------- 점수 ---------- */
-var PT={m:5,d:10,mAll:20,dAll:30,streak7:100,xpPerLv:300};
+var PT={mAll:20,dAll:30,eAll:30,streak7:100,xpPerLv:300};
 var LV=["새싹 탐험가","나무꾼","돌 캐는 광부","석탄 광부","철 광부","금 광부","보석 광부","마을 건축가","성 건축가","전설의 모험가"];
-function dayDone(s){var p=dayPlan(s),c=st.checks[s]||{};return p.items.every(function(k){return c["d:"+k]})}
+function dayDone(s){var c=st.checks[s]||{};return allDone(dayList(s),c)&&allDone(eveList(s),c)}
 function dayEarn(s){
-  var p=dayPlan(s),c=st.checks[s]||{},n=0;
-  var mOn=st.morning.filter(function(m){return c["m:"+m.id]}).length;
-  var dOn=p.items.filter(function(k){return c["d:"+k]}).length;
-  n+=mOn*PT.m+dOn*PT.d;
-  if(st.morning.length&&mOn===st.morning.length)n+=PT.mAll;
-  if(dOn===p.items.length)n+=PT.dAll;
+  var c=st.checks[s]||{},n=0,m=morningList(),d=dayList(s),e=eveList(s);
+  m.concat(d,e).forEach(function(i){if(c[i.key])n+=i.pts});
+  if(m.length&&allDone(m,c))n+=PT.mAll;
+  if(d.length&&allDone(d,c))n+=PT.dAll;
+  if(e.length&&allDone(e,c))n+=PT.eAll;
   return n;
 }
 function totals(today){
@@ -414,22 +492,67 @@ function totals(today){
   return {xp:xp,balance:xp+adj,streak:streak};
 }
 
+/* ---------- 일정 줄 ---------- */
+function R(n,tm,w,amt,cls){return {n:n,tm:tm,w:w,amt:amt||"",cls:cls||""}}
+function schoolDayRows(s){
+  var wd=s2d(s).getDay(),a=AFTER[wd],rows=[R(6.8,"아침","아침 준비"),R(hnum(BUS),BUS,"스쿨버스 타기"),R(8.6,"학교","정규 수업","3:30까지"),R(15.5,"15:30",a.t,"5시까지",a.fav?"fav":""),R(17,"17:00","하교 버스","5:30 상가 앞 하차")];
+  var sl=academySlots(s),cur=17.5;
+  sl.forEach(function(x){if(x.s>cur+0.01)rows.push(R(cur,fmt(cur),"짬 시간 (간식, 쉬기)",fmt(cur)+" - "+fmt(x.s)));rows.push(R(x.s,fmt(x.s),x.t,fmt(x.s)+" - "+fmt(x.e)));cur=Math.max(cur,x.e)});
+  if(cur<19-0.01)rows.push(R(cur,fmt(cur),"짬 시간 (간식, 쉬기)",fmt(cur)+" - 19:00"));
+  rows.push(R(19,"19:00","집 도착, 저녁 모드"));
+  return rows;
+}
+function academySlots(s){
+  var wd=s2d(s).getDay(),sl=(ACAD[wd]||[]).map(function(x){return {s:x.s,e:x.e,t:x.t,ic:x.ic}});
+  if(pianoDays(s).indexOf(wd)>=0){var ps=pianoStart(wd);sl.push({s:ps,e:ps+0.5,t:"피아노",ic:"piano"})}
+  return sl.sort(function(a,b){return a.s-b.s});
+}
+function tlabel(l){var map={"아침":7.5,"오전":10,"낮":12,"하교 후":14,"오후":14.5,"귀가 후":15.5,"저녁":18.5,"하루":6,"여행":6};return /^\d/.test(l)?hnum(l):(map[l]!=null?map[l]:12)}
+function otherDayRows(s){
+  var p=dayPlan(s),rows=(p.trip?SCHED.trip:SCHED[p.type]).map(function(r){return R(tlabel(r[0]),r[0],r[1].replace("{lang}",p.lang).replace("{camp}",p.camp),r[2]||"")});
+  var t=mcToday(s);if(t&&hnum(t.start)<19)rows.push(R(hnum(t.start),t.start,"마인크래프트",t.min+"분 (퀘스트를 다 깨면)","mcrow"));
+  rows.push(R(19,"19:00","저녁 모드"));
+  return rows;
+}
+function eveningRows(s){
+  var p=dayPlan(s),t=mcToday(s),mcEve=t&&hnum(t.start)>=19,rows;
+  if(p.school){
+    rows=[R(19,"19:00","집에 오면 정리","15분"),R(19.25,"19:15","저녁 먹기"),R(19.83,"19:50","숙제 확인, 숙제")];
+    if(mcEve){rows.push(R(20.1,"20:10","책 읽기","10분"))}
+    else rows.push(R(20.33,"20:20","학습지 2개","15분씩, 보너스 1개 더"),R(20.83,"20:50","책 읽기","10분"));
+  }else{
+    rows=[R(19,"19:00","저녁 먹기"),R(19.83,"19:50",p.vac?"장난감 정리":"정리"),R(20.17,"20:10","책 읽기","10분")];
+  }
+  if(mcEve)rows.push(R(hnum(t.start),t.start,"마인크래프트",t.min+"분 (정리와 숙제를 마치면)","mcrow"));
+  rows.push(R(21,"21:00","스트레칭"),R(21.17,"21:10","씻기"),R(21.5,"21:30","잠자리"));
+  return rows.sort(function(a,b){return a.n-b.n});
+}
+
 /* ---------- 화면 ---------- */
-var today=d2s(new Date());
+function realToday(){var f=qp("date");return /^\d{4}-\d{2}-\d{2}$/.test(f||"")?f:d2s(new Date())}
+var today=realToday(),mode="";
 function setText(id,t){document.getElementById(id).textContent=t}
+function curMode(){var f=qp("mode");if(f==="evening"||f==="morning")return f;var h=new Date().getHours();return h>=19||h<4?"evening":"morning"}
 function setSky(){
   var h=new Date().getHours(),c=h>=5&&h<7?"dawn":(h>=7&&h<17?"day":(h>=17&&h<19?"eve":"night"));
-  try{var f=new URLSearchParams(location.search).get("sky");if(/^(dawn|day|eve|night)$/.test(f||""))c=f}catch(e){}
-  if(!document.body.classList.contains(c)){document.body.classList.remove("dawn","day","eve","night");document.body.classList.add(c)}
+  var f=qp("sky");if(/^(dawn|day|eve|night)$/.test(f||""))c=f;
+  ["dawn","day","eve","night"].forEach(function(k){document.body.classList.toggle(k,k===c)});
+  document.body.classList.toggle("evening",mode==="evening");
 }
 function makeStars(){var s=document.getElementById("stars");for(var i=0;i<40;i++){var e=el("i");e.style.left=(Math.random()*100)+"%";e.style.top=(Math.random()*60)+"%";e.style.opacity=(.4+Math.random()*.6).toFixed(2);s.append(e)}}
+function nowH(){var f=qp("time");if(/^\d{1,2}:\d{2}$/.test(f||""))return hnum(f);var d=new Date();return d.getHours()+d.getMinutes()/60}
 
 function renderHeader(){
-  var d=new Date(),h=d.getHours(),nm=st.name||"";
-  var greet=h<11?"좋은 아침!":(h<17?"신나는 오후!":"오늘도 수고했어!");
+  var d=new Date(),h=d.getHours(),nm=st.name||"",p=dayPlan(today);
+  var greet=mode==="evening"?"어서 와! 저녁 퀘스트":(h<11?"좋은 아침!":"신나는 오후!");
   setText("hello",(nm?nm+", ":"")+greet);
-  setText("date",(d.getMonth()+1)+"월 "+d.getDate()+"일 "+WD[d.getDay()]+"요일");
-  var p=dayPlan(today),box=document.getElementById("modeChips");box.innerHTML="";
+  var td=s2d(today);setText("date",(td.getMonth()+1)+"월 "+td.getDate()+"일 "+WD[td.getDay()]+"요일");
+  var box=document.getElementById("modeChips");box.innerHTML="";
+  if(mode==="evening")box.append(el("span","chip nt","저녁 모드"));
+  if(p.school&&mode==="morning"){
+    var left=Math.round((hnum(BUS)-nowH())*60);
+    if(left>0&&left<=180){var b=el("span","chip bus"+(left<=10?" hurry":""),"스쿨버스까지 "+left+"분");box.append(b)}
+  }
   if(today<START){box.append(el("span","chip dk","겨울방학까지 D-"+diff(today,START)))}
   else if(today<=END){box.append(el("span","chip dk","방학 "+(diff(START,today)+1)+"일째"),el("span","chip","개학 D-"+diff(today,OPEN)))}
   if(p.ph)box.append(el("span","chip",p.ph.name));
@@ -438,29 +561,38 @@ function renderHeader(){
 }
 function tickClock(){
   var d=new Date();
-  var c=document.getElementById("clock");c.textContent=pad(d.getHours())+":"+pad(d.getMinutes());
-  var s=d2s(d);if(s!==today){today=s;renderAll()}
-  if(d.getSeconds()===0)setSky();
+  document.getElementById("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
+  var s=realToday(),m=curMode();
+  if(s!==today||m!==mode){today=s;mode=m;setSky();renderAll();if(m==="evening")toast("저녁 모드로 바뀌었어요")}
+  else if(d.getSeconds()===0){setSky();renderHeader();renderCols()}
 }
 
-function taskBtn(label,icon,on,pts,onTap){
-  var b=el("button","task"+(on?" on":""));b.type="button";b.setAttribute("aria-pressed",on?"true":"false");
-  var ic=el("span","ic");ic.append(pix(icon,32));
-  var tx=el("span","t",label);tx.append(el("span","pt",on?"완료! +"+pts+" 보석":"+"+pts+" 보석"));
+function taskBtn(it,on){
+  var b=el("button","task"+(on?" on":"")+(it.req?"":" bonus"));b.type="button";b.setAttribute("aria-pressed",on?"true":"false");
+  var ic=el("span","ic");ic.append(pix(it.ic,32));
+  var tx=el("span","t",it.t);tx.append(el("span","pt",(on?"완료! ":"")+(it.sub?it.sub+", ":"")+"+"+it.pts+" 보석"));
   var ck=el("span","ck");if(on)ck.append(pix("check",30));
   b.append(ic,tx,ck);
-  b.addEventListener("click",function(ev){onTap(ev)});
+  b.addEventListener("click",function(ev){toggle(it.key,ev)});
   return b;
 }
+function listBox(items,c){var box=el("div","list");items.forEach(function(it){box.append(taskBtn(it,!!c[it.key]))});return box}
+function cnt(items,c){var r=items.filter(function(i){return i.req});return r.filter(function(i){return c[i.key]}).length+" / "+r.length}
 function segBar(n,total){var b=el("div","bar");for(var i=0;i<total;i++)b.append(el("i",i<n?"on":""));return b}
+function head(i,icon,txt,count){var h=document.getElementById("t"+i);h.innerHTML="";h.append(pix(icon,22),document.createTextNode(txt));setText("n"+i,count||"")}
+
 function toggle(key,ev){
-  var c=Object.assign({},st.checks[today]||{});var before=totals(today).balance;
+  var c=Object.assign({},st.checks[today]||{});var before=totals(today).balance,wasOpen=mcOpen(today);
   c[key]=!c[key];if(!c[key])delete c[key];st.checks[today]=c;save();
   var after=totals(today).balance;
   if(after>before){popAt(ev,"+"+(after-before));burst(ev)}
-  var p=dayPlan(today);
-  if(key.indexOf("m:")===0&&c[key]&&st.morning.every(function(m){return c["m:"+m.id]}))toast("아침 준비 클리어! 보너스 +"+PT.mAll);
-  if(key.indexOf("d:")===0&&c[key]&&p.items.every(function(k){return c["d:"+k]}))toast(mcToday()?"퀘스트 클리어! 마인크래프트가 열렸어":"퀘스트 클리어! 보너스 +"+PT.dAll);
+  if(c[key]){
+    var m=morningList(),d=dayList(today),e=eveList(today);
+    if(key.indexOf("m:")===0&&allDone(m,c))toast("아침 준비 클리어! 보너스 +"+PT.mAll);
+    else if(!wasOpen&&mcOpen(today))toast("마인크래프트가 열렸어!");
+    else if(key.indexOf("d:")===0&&d.length&&allDone(d,c))toast("오늘의 퀘스트 클리어! 보너스 +"+PT.dAll);
+    else if(key.indexOf("e:")===0&&allDone(e,c))toast("저녁 퀘스트 클리어! 보너스 +"+PT.eAll);
+  }
   renderAll();
 }
 function pt(ev){return {x:(ev&&ev.clientX)||window.innerWidth/2,y:(ev&&ev.clientY)||window.innerHeight/2}}
@@ -475,47 +607,67 @@ function burst(ev){
 var toastT;
 function toast(t){var old=document.querySelector(".toast");if(old)old.remove();var e=el("div","toast",t);e.setAttribute("role","status");document.body.append(e);clearTimeout(toastT);toastT=setTimeout(function(){e.remove()},2600)}
 
-function iconTitle(id,icon,txt){var h=document.getElementById(id);h.innerHTML="";h.append(pix(icon,22),document.createTextNode(txt))}
-function renderMorning(){
-  var c=st.checks[today]||{},box=document.getElementById("mList");box.innerHTML="";var n=0;
-  st.morning.forEach(function(m){var on=!!c["m:"+m.id];if(on)n++;box.append(taskBtn(m.t,m.ic||"star",on,PT.m,function(ev){toggle("m:"+m.id,ev)}))});
-  setText("mCount",n+" / "+st.morning.length);
-  var dn=document.getElementById("mDone");dn.innerHTML="";
-  if(st.morning.length&&n===st.morning.length)dn.append(el("div","clear","아침 준비 클리어! +"+PT.mAll));
-}
-function mcToday(){var wd=s2d(today).getDay();return st.mc.filter(function(x){return x.wd===wd})[0]||null}
-function renderDay(){
-  var p=dayPlan(today),c=st.checks[today]||{},box=document.getElementById("dList");box.innerHTML="";var n=0;
-  setText("focus",p.ph?p.ph.focus:(p.type==="school"?"학교 다녀와서 깨는 퀘스트":""));
-  p.items.forEach(function(k){var on=!!c["d:"+k];if(on)n++;box.append(taskBtn(itemLabel(k,p),ITEM[k][1],on,PT.d,function(ev){toggle("d:"+k,ev)}))});
-  setText("dCount",n+" / "+p.items.length);
-  var mc=document.getElementById("mcCard");mc.innerHTML="";
-  var t=mcToday(),done=n===p.items.length;
-  var card=el("div","mc"),slot=el("div","slot"),tx=el("div");
+function mcCard(){
+  var t=mcToday(today),card=el("div","mc"),slot=el("div","slot"),tx=el("div");
   if(t){
-    card.classList.add(done?"open":"locked");slot.append(pix(done?"pick":"lock",36));
-    tx.append(el("div","h",done?"마인크래프트 열림!":"오늘은 마인크래프트 하는 날"),
-      el("div","s",done?(t.start+"부터 "+t.min+"분"):("퀘스트 "+(p.items.length-n)+"개 더 깨면 열려 ("+t.start+", "+t.min+"분)")));
-    if(!done)tx.append(segBar(n,p.items.length));
+    var open=mcOpen(today),ev=hnum(t.start)>=19;
+    card.classList.add(open?"open":"locked");slot.append(pix(open?"pick":"lock",36));
+    tx.append(el("div","h",open?"마인크래프트 열림!":"오늘은 마인크래프트 하는 날"),
+      el("div","s",open?(t.start+"부터 "+t.min+"분"):((ev?"집 정리와 숙제를 마치면 열려":"오늘의 퀘스트를 다 깨면 열려")+" ("+t.start+", "+t.min+"분)")));
   }else{
     card.classList.add("off");slot.append(pix("pick",36));
     var wd=s2d(today).getDay(),nx=null;
     for(var i=1;i<=7&&!nx;i++){var w=(wd+i)%7;st.mc.forEach(function(x){if(x.wd===w&&!nx)nx={i:i,x:x}})}
     tx.append(el("div","h","다음 마인크래프트"),el("div","s",nx?(WD[nx.x.wd]+"요일 "+nx.x.start+" ("+(nx.i===1?"내일!":nx.i+"일 남음")+")"):"일정 없음"));
   }
-  card.append(slot,tx);mc.append(card);
+  card.append(slot,tx);return card;
 }
-function tnum(l){var m=/^(\d{1,2}):(\d{2})/.exec(l);if(m)return +m[1]+(+m[2])/60;
-  var map={"아침":7.5,"오전":10,"낮":12,"하교 후":14,"오후":14.5,"귀가 후":15.5,"저녁":18.5,"하루":6,"여행":6};return map[l]!=null?map[l]:12}
-function renderSched(){
-  var p=dayPlan(today);var rows=(p.trip?SCHED.trip:SCHED[p.type]).map(function(r){return {tm:r[0],w:r[1].replace("{lang}",p.lang).replace("{camp}",p.camp),amt:r[2]||"",mc:false}});
-  var t=mcToday();if(t)rows.push({tm:t.start,w:"마인크래프트",amt:t.min+"분 (퀘스트를 다 깨면)",mc:true});
-  rows.forEach(function(r,i){r.n=tnum(r.tm);r.i=i});rows.sort(function(a,b){return a.n-b.n||a.i-b.i});
-  setText("typeName",p.trip?"여행 추천일":TYPE_NAME[p.type]);
-  var now=new Date(),nh=now.getHours()+now.getMinutes()/60,cur=-1;
+function schedBox(rows,extra){
+  var nh=nowH(),cur=-1,box=el("div","sched"+(extra?" withtop":""));
   rows.forEach(function(r,i){if(r.n<=nh)cur=i});
-  var box=document.getElementById("sched");box.innerHTML="";
-  rows.forEach(function(r,i){var row=el("div","row"+(i===cur?" now":(i<cur?" past":""))+(r.mc?" mcrow":""));var w=el("div");w.append(el("span","w",r.w));if(r.amt)w.append(el("span","amt",r.amt));row.append(el("div","tm",r.tm),w);box.append(row)});
+  rows.forEach(function(r,i){var row=el("div","row"+(i===cur?" now":(i<cur?" past":""))+(r.cls?" "+r.cls:""));var w=el("div");w.append(el("span","w",r.w));if(r.amt)w.append(el("span","amt",r.amt));row.append(el("div","tm",r.tm),w);box.append(row)});
+  return box;
+}
+function dayCard(){
+  var wd=s2d(today).getDay(),a=AFTER[wd],box=el("div","daycard");
+  var hero=el("div","hero"+(a.fav?" fav":"")),sl=el("div","slot");sl.append(pix(a.ic,44));
+  var tx=el("div");tx.append(el("div","k",a.fav?"제일 좋아하는 방과후!":"오늘 방과후 (3:30 - 5:00)"),el("div","big","오늘은 "+a.t.replace(" 방과후","").replace(" (ASRP)","")+" 하는 날"));
+  hero.append(sl,tx);box.append(hero);
+  var nh=nowH();
+  function mini(ic,t,when,s,e){var m=el("div","mini"+(s!=null&&nh>=s&&nh<e?" now":"")),q=el("div","slot");q.append(pix(ic,28));m.append(q,el("div","t",t),el("div","when",when));return m}
+  box.append(mini("bus","스쿨버스",BUS,7,hnum(BUS)));
+  box.append(mini(a.ic,a.t,"3:30 - 5:00",15.5,17));
+  box.append(mini("home","하교 버스, 상가 앞 하차","5:30",17,17.5));
+  academySlots(today).forEach(function(x){box.append(mini(x.ic,x.t,fmt(x.s)+" - "+fmt(x.e),x.s,x.e))});
+  return box;
+}
+
+function renderCols(){
+  var c=st.checks[today]||{},p=dayPlan(today);
+  ["b1","b2","b3"].forEach(function(id){document.getElementById(id).innerHTML=""});
+  var b1=document.getElementById("b1"),b2=document.getElementById("b2"),b3=document.getElementById("b3");
+  if(mode==="morning"){
+    var m=morningList();head(1,"sun","아침 준비",cnt(m,c));b1.append(listBox(m,c));
+    if(allDone(m,c))b1.append(el("div","clear","아침 준비 클리어! +"+PT.mAll));
+    if(p.school){head(2,"school","오늘은 무슨 날","");b2.append(dayCard());b2.append(mcCard())}
+    else{var d=dayList(today);head(2,"star","오늘의 퀘스트",cnt(d,c));if(p.ph)b2.append(el("p","focus",p.ph.focus));b2.append(listBox(d,c),mcCard())}
+    head(3,"home","오늘 일정",p.trip?"여행 추천일":TYPE_NAME[p.type]);
+    b3.append(schedBox(p.school?schoolDayRows(today):otherDayRows(today)));
+  }else{
+    var G=eveGroups(today);
+    head(1,"home",p.school?"집에 오면":"저녁 정리",cnt(G.home,c));
+    if(G.home.length)b1.append(listBox(G.home,c));else b1.append(el("p","focus","오늘은 정리할 것 없이 쉬어도 돼요"));
+    if(G.home.length&&allDone(G.home,c))b1.append(el("div","clear","정리 끝! 잘했어"));
+    head(2,"pencil",p.school?"숙제와 공부":"책 읽기",cnt(G.study,c));
+    if(p.school&&mcToday(today)&&hnum(mcToday(today).start)>=19)b2.append(el("p","focus","오늘은 학습지 없이 숙제와 책만! 마인크래프트 하는 날"));
+    else if(p.school&&G.study.some(function(i){return !i.req}))b2.append(el("p","focus","학습지는 15분씩 2개, 하나 더 하면 보너스"));
+    b2.append(listBox(G.study,c));
+    if(mcToday(today))b2.append(mcCard());
+    head(3,"moon","잠자리 준비",cnt(G.sleep,c));
+    b3.append(listBox(G.sleep,c));
+    if(allDone(eveList(today),c))b3.append(el("div","clear","저녁 퀘스트 클리어! +"+PT.eAll));
+    b3.append(schedBox(eveningRows(today),true));
+  }
 }
 function renderStats(){
   var t=totals(today),lv=Math.floor(t.xp/PT.xpPerLv),into=t.xp%PT.xpPerLv;
@@ -523,13 +675,14 @@ function renderStats(){
   setText("lvlXp",into+" / "+PT.xpPerLv+" XP");
   var xb=document.getElementById("xpBar");xb.innerHTML="";var seg=20,on=Math.floor(into/PT.xpPerLv*seg);for(var i=0;i<seg;i++)xb.append(el("i",i<on?"on":""));
   var c=st.checks[today]||{},hh=document.getElementById("hearts");hh.innerHTML="";
-  st.morning.forEach(function(m){hh.append(pix(c["m:"+m.id]?"heart":"heart0",22))});
+  var list=mode==="evening"?eveList(today).filter(function(i){return i.req}):morningList();
+  setText("heartLab",mode==="evening"?"저녁 하트":"아침 하트");
+  list.forEach(function(m){hh.append(pix(c[m.key]?"heart":"heart0",20))});
   var p=document.getElementById("pts");p.innerHTML="";p.append(pix("gem",34),document.createTextNode(t.balance),el("small",null,"개"));
   var s=document.getElementById("streak");s.innerHTML="";s.append(pix("torch",34),document.createTextNode(t.streak),el("small",null,"일"));
   var sb=document.getElementById("shopBtn");sb.innerHTML="";sb.append(pix("chest",34),document.createTextNode("보상 상자"));
 }
-function renderAll(){iconTitle("mTitle","sun","아침 준비");iconTitle("dTitle","star","오늘의 퀘스트");iconTitle("sTitle","home","오늘 일정");
-  renderHeader();renderMorning();renderDay();renderSched();renderStats()}
+function renderAll(){renderHeader();renderCols();renderStats()}
 
 /* ---------- 날씨 (Open-Meteo, 키 없음) ---------- */
 var WMO={0:["☀","맑음"],1:["🌤","대체로 맑음"],2:["⛅","구름 조금"],3:["☁","흐림"],45:["🌫","안개"],48:["🌫","안개"],51:["🌦","이슬비"],53:["🌦","이슬비"],55:["🌦","이슬비"],61:["🌧","비"],63:["🌧","비"],65:["🌧","많은 비"],66:["🌧","얼어붙는 비"],67:["🌧","얼어붙는 비"],71:["🌨","눈"],73:["🌨","눈"],75:["❄","많은 눈"],77:["🌨","싸락눈"],80:["🌦","소나기"],81:["🌧","소나기"],82:["🌧","강한 소나기"],85:["🌨","눈 소나기"],86:["❄","눈 소나기"],95:["⛈","뇌우"],96:["⛈","뇌우"],99:["⛈","뇌우"]};
@@ -596,7 +749,7 @@ function openParent(){
   askPin("부모 설정",function(){
     modal("부모 설정","star",function(m){
       var tabs=el("div","tabs"),body=el("div","form");m.append(tabs,body);
-      var T=[["rw","보상 목록"],["pt","점수 조정"],["mn","아침 체크"],["mc","마인크래프트"],["set","기본 설정"],["log","기록"],["bk","백업"]];
+      var T=[["rw","보상 목록"],["pt","점수 조정"],["mn","아침 체크"],["mc","마인크래프트"],["pn","피아노"],["set","기본 설정"],["log","기록"],["bk","백업"]];
       function show(id){Array.prototype.forEach.call(tabs.children,function(b){b.setAttribute("aria-selected",b.dataset.id===id?"true":"false")});body.innerHTML="";PANES[id](body)}
       T.forEach(function(t){var b=el("button",null,t[1]);b.type="button";b.dataset.id=t[0];b.setAttribute("role","tab");b.addEventListener("click",function(){show(t[0])});tabs.append(b)});
       show(st.pin==="0000"?"set":"rw");
@@ -605,10 +758,16 @@ function openParent(){
 }
 function inp(type,val,id){var i=document.createElement("input");i.type=type;i.value=val;if(id)i.id=id;return i}
 function btn(t,cls,fn){var b=el("button","btn"+(cls?" "+cls:""),t);b.type="button";b.addEventListener("click",fn);return b}
-var ICON_CHOICES=["wake","bed","wash","dress","eat","bag","book","pencil","star","heart","home","sun"];
+var ICON_CHOICES=["wake","bed","wash","dress","eat","bag","book","pencil","star","heart","home","sun","snack","toy"];
+function dayToggles(arr,onChange){
+  var box=el("div","days");
+  [1,2,3,4,5,6,0].forEach(function(wd){var b=el("button",null,WD[wd]);b.type="button";b.setAttribute("aria-pressed",arr.indexOf(wd)>=0?"true":"false");
+    b.addEventListener("click",function(){var i=arr.indexOf(wd);if(i>=0)arr.splice(i,1);else arr.push(wd);b.setAttribute("aria-pressed",i>=0?"false":"true");onChange()});box.append(b)});
+  return box;
+}
 var PANES={
   rw:function(b){
-    b.append(el("p","note","아이가 받고 싶은 보상 후보를 넣어 두세요. 보석은 하루에 많이 모으면 130개 정도예요."));
+    b.append(el("p","note","아이가 받고 싶은 보상 후보를 넣어 두세요. 보석은 학교 가는 날 다 하면 하루 170개 정도예요."));
     st.rewards.forEach(function(r,i){
       var row=el("div","frow"),t=inp("text",r.t,"rw-t-"+r.id),c=inp("number",r.cost,"rw-c-"+r.id);c.min="10";c.step="10";
       t.addEventListener("change",function(){r.t=t.value.trim()||r.t;save()});
@@ -627,7 +786,7 @@ var PANES={
     b.append(row,row2);
   },
   mn:function(b){
-    b.append(el("p","note","아침마다 할 일을 고쳐요. 하나에 보석 "+PT.m+"개, 다 하면 보너스 "+PT.mAll+"개."));
+    b.append(el("p","note","아침마다 할 일을 고쳐요. 하나에 보석 5개, 다 하면 보너스 "+PT.mAll+"개."));
     st.morning.forEach(function(x,i){var row=el("div","frow"),t=inp("text",x.t,"mn-"+x.id),s=document.createElement("select");s.id="mn-ic-"+x.id;
       ICON_CHOICES.forEach(function(k){var o=el("option",null,k);o.value=k;if(k===x.ic)o.selected=true;s.append(o)});
       t.addEventListener("change",function(){x.t=t.value.trim()||x.t;save();renderAll()});s.addEventListener("change",function(){x.ic=s.value;save();renderAll()});
@@ -636,7 +795,7 @@ var PANES={
     row.append(t,btn("추가","pri",function(){if(!t.value.trim())return;st.morning.push({id:"m"+Date.now().toString(36),t:t.value.trim(),ic:"star"});save();renderAll();b.innerHTML="";PANES.mn(b)}));b.append(row);
   },
   mc:function(b){
-    b.append(el("p","note","마인크래프트 하는 요일과 시간. 그날 퀘스트를 다 깨야 열려요."));
+    b.append(el("p","note","마인크래프트 하는 요일과 시간. 저녁 7시 이후면 집 정리와 숙제를, 낮이면 그날 퀘스트를 마쳐야 열려요."));
     st.mc.forEach(function(x,i){var row=el("div","frow mcr"),s=document.createElement("select");s.id="mc-wd-"+i;
       WD.forEach(function(w,j){var o=el("option",null,w+"요일");o.value=j;if(j===x.wd)o.selected=true;s.append(o)});
       var tm=inp("time",x.start,"mc-t-"+i),mn=inp("number",x.min,"mc-m-"+i);mn.min="10";mn.step="10";
@@ -644,6 +803,11 @@ var PANES={
       mn.addEventListener("change",function(){var v=parseInt(mn.value,10);if(v>0){x.min=v;save();renderAll()}});
       row.append(s,tm,mn,btn("삭제","del",function(){st.mc.splice(i,1);save();renderAll();b.innerHTML="";PANES.mc(b)}));b.append(row)});
     b.append(btn("요일 추가","pri",function(){st.mc.push({wd:0,start:"14:00",min:40});save();renderAll();b.innerHTML="";PANES.mc(b)}));
+  },
+  pn:function(b){
+    b.append(el("p","note","피아노 가는 요일. 월 · 수 · 금은 5:30 - 6:00(태권도 전), 화 · 목은 6:30 - 7:00(미술 후)으로 일정에 들어가요."));
+    b.append(el("h3",null,"12월 (주 2회)"),dayToggles(st.piano.dec,function(){save();renderAll()}));
+    b.append(el("h3",null,"1월부터"),dayToggles(st.piano.normal,function(){save();renderAll()}));
   },
   set:function(b){
     if(st.pin==="0000")b.append(el("p","err","처음 번호 0000을 바꿔 주세요. 아이가 모르는 번호로요."));
@@ -681,12 +845,13 @@ function toggleWake(){
   if(lock){lock.release();lock=null;wakeOn=false;toast("화면 꺼짐 막기 해제");return}
   navigator.wakeLock.request("screen").then(function(l){lock=l;wakeOn=true;toast("화면이 꺼지지 않아요");l.addEventListener("release",function(){if(lock===l){lock=null}})},function(){toast("켜지 못했어요")});
 }
-document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){if(wakeOn&&!lock&&"wakeLock" in navigator)navigator.wakeLock.request("screen").then(function(l){lock=l},function(){});setSky();tickClock();renderAll()}});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){if(wakeOn&&!lock&&"wakeLock" in navigator)navigator.wakeLock.request("screen").then(function(l){lock=l},function(){});tickClock()}});
 
 /* 시작 */
-load();setSky();makeStars();renderAll();tickClock();loadWeather();
+load();mode=curMode();setSky();makeStars();renderAll();
+document.getElementById("clock").textContent=pad(new Date().getHours())+":"+pad(new Date().getMinutes());
+loadWeather();
 setInterval(tickClock,1000);
-setInterval(renderSched,60000);
 setInterval(loadWeather,30*60000);
 document.getElementById("shopBtn").addEventListener("click",openShop);
 document.getElementById("parentBtn").addEventListener("click",openParent);
