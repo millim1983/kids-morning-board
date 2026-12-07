@@ -175,6 +175,12 @@ body.evening .row{padding:4px 8px}
   box-shadow:inset 0 -6px 0 #e0a800,5px 5px 0 rgba(0,0,0,.25);min-height:60px}
 .chestbtn:active{transform:translateY(3px);box-shadow:inset 0 -3px 0 #e0a800}
 .gearbtn{background:var(--paper);border:3px solid var(--ink);padding:6px 12px;font-size:.9rem;cursor:pointer;color:var(--ink2)}
+.sync{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));z-index:30;font-size:.72rem;color:var(--ink2);background:var(--paper);border:2px solid var(--ink);padding:1px 6px;white-space:nowrap;opacity:.9}
+.sync.fail{background:#c0392b;color:#fff}
+.syncbar{position:fixed;top:0;left:0;right:0;z-index:70;background:#c0392b;color:#fff;font-weight:700;font-size:1.15rem;text-align:center;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:4px solid var(--ink)}
+.syncbar[hidden]{display:none}
+.msum{font-size:.85rem;color:var(--ink2);background:var(--paper);border:3px dashed var(--ink2);padding:4px 10px;margin-bottom:8px;display:inline-block}
+.msum.done{border-style:solid;border-color:var(--ink);color:var(--ink)}
 
 /* 효과 */
 .pop{position:fixed;pointer-events:none;z-index:50;font-weight:700;font-size:1.8rem;color:var(--gold);text-shadow:3px 3px 0 var(--ink);animation:pop 1s steps(10) forwards}
@@ -249,6 +255,7 @@ textarea{min-height:110px;font-size:.75rem;font-family:ui-monospace,Consolas,mon
 </div>
 <div class="ground" aria-hidden="true"></div>
 
+<div class="syncbar" id="syncBar" role="alert" hidden></div>
 <div class="wrap">
   <header class="top">
     <div class="clock" id="clock">--:--</div>
@@ -281,6 +288,7 @@ textarea{min-height:110px;font-size:.75rem;font-family:ui-monospace,Consolas,mon
     <div class="actions">
       <button class="chestbtn" type="button" id="shopBtn"></button>
       <button class="gearbtn" type="button" id="parentBtn">부모 설정</button>
+      <span class="sync boot" id="syncChip">서버 연결 중</span>
     </div>
   </footer>
 </div>
@@ -429,14 +437,137 @@ var DEF={
 };
 var LOCS=[["서울",37.5665,126.978],["인천",37.4563,126.7052],["수원",37.2636,127.0286],["대전",36.3504,127.3845],["청주",36.6424,127.489],["대구",35.8714,128.6014],["부산",35.1796,129.0756],["광주",35.1595,126.8526],["제주",33.4996,126.5312]];
 var st;
+function fixSt(){
+  st.morning.forEach(function(m){if(!m.ic){var d=DEF.morning.filter(function(x){return x.id===m.id})[0];m.ic=d?d.ic:"star"}});
+  if(!st.v||st.v<2){st.mc.forEach(function(x){if(x.wd===4&&x.start==="19:00")x.start="20:20"});if(!st.piano)st.piano=JSON.parse(JSON.stringify(DEF.piano));st.v=2}
+}
 function load(){
   var o=null;try{o=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
   st=Object.assign(JSON.parse(JSON.stringify(DEF)),o||{});
-  st.morning.forEach(function(m){if(!m.ic){var d=DEF.morning.filter(function(x){return x.id===m.id})[0];m.ic=d?d.ic:"star"}});
-  if(!st.v||st.v<2){st.mc.forEach(function(x){if(x.wd===4&&x.start==="19:00")x.start="20:20"});if(!st.piano)st.piano=JSON.parse(JSON.stringify(DEF.piano));st.v=2;save()}
-  var q=qp("name");if(q&&!st.name){st.name=q.slice(0,12);save()}
+  syncBoot(!!o);
+  var before=JSON.stringify(st);fixSt();
+  var q=qp("name");if(q&&!st.name)st.name=q.slice(0,12);
+  if(JSON.stringify(st)!==before)save();
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function save(){
+  if(NOSYNC)return; /* 미리보기 주소 · 로컬 파일은 기록을 바꾸지 않음 */
+  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+  if(F){stampChanges();persistSync();drawSync();schedulePush()}
+}
+/* ---------- 서버 저장 (Upstash Redis, /api/state) ----------
+   기록을 칸으로 나눠 칸마다 시각(at)을 단다. 서버는 더 새 시각만 받는다
+   s:<설정이름>  k:<날짜>|<체크키> (1/0)  l:<시각>|<금액> (보석 기록 한 줄)
+   이 기기에는 화면용 사본(KEY), 칸 사본(FKEY), 못 보낸 칸 대기열(QKEY)만 둔다 */
+var FKEY="morning-board-fields-v1",QKEY="morning-board-queue-v1",FAMKEY="morning-board-fam";
+var FAM_RE=/^[A-Za-z0-9]{16,40}$/;
+var F=null,Q={},fam=null,SY={state:"boot",last:0,busy:false,failSince:0,timer:null};
+var NOSYNC=location.protocol==="file:"||!!(qp("date")||qp("mode")||qp("time"));
+function newFam(){var a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789",r=new Uint32Array(22),s="";crypto.getRandomValues(r);for(var i=0;i<r.length;i++)s+=a[r[i]%a.length];return s}
+function toFields(s){
+  var o={};
+  Object.keys(s).forEach(function(k){if(k!=="checks"&&k!=="ledger")o["s:"+k]=s[k]});
+  Object.keys(s.checks||{}).forEach(function(d){var c=s.checks[d]||{};Object.keys(c).forEach(function(k){if(c[k])o["k:"+d+"|"+k]=1})});
+  (s.ledger||[]).forEach(function(l){o["l:"+l.at+"|"+l.amt]=l});
+  return o;
+}
+function fromFields(M){
+  var s=JSON.parse(JSON.stringify(DEF));s.checks={};s.ledger=[];
+  Object.keys(M).forEach(function(f){
+    var v=M[f].v,t=f.slice(0,2);
+    if(t==="s:"){if(v!==null&&v!==undefined)s[f.slice(2)]=v}
+    else if(t==="k:"){if(v){var p=f.slice(2).split("|"),d=p.shift();(s.checks[d]=s.checks[d]||{})[p.join("|")]=true}}
+    else if(t==="l:"){if(v&&typeof v==="object")s.ledger.push(v)}
+  });
+  s.ledger.sort(function(a,b){return a.at<b.at?-1:(a.at>b.at?1:0)});
+  return s;
+}
+function persistSync(){try{localStorage.setItem(FKEY,JSON.stringify(F));localStorage.setItem(QKEY,JSON.stringify(Q))}catch(e){}}
+function stampChanges(){
+  var nf=toFields(st),now=Date.now();
+  Object.keys(nf).forEach(function(f){var cur=F[f];if(!cur||JSON.stringify(cur.v)!==JSON.stringify(nf[f])){F[f]={v:nf[f],at:Math.max(now,(cur?cur.at:0)+1)};Q[f]=1}});
+  Object.keys(F).forEach(function(f){
+    if(f in nf)return;var t=f.slice(0,2),cur=F[f];
+    if(t==="k:"&&cur.v){F[f]={v:0,at:Math.max(now,cur.at+1)};Q[f]=1}
+  });
+}
+function syncBoot(hadLocal){
+  try{F=JSON.parse(localStorage.getItem(FKEY)||"null")}catch(e){F=null}
+  try{Q=JSON.parse(localStorage.getItem(QKEY)||"{}")||{}}catch(e){Q={}}
+  if(!F){ /* 처음 : 이 기기에 쌓인 기록을 서버로 올릴 준비 (빈 기기는 올리지 않음) */
+    F={};var nf=toFields(st),at=hadLocal?1:0;
+    Object.keys(nf).forEach(function(f){F[f]={v:nf[f],at:at};if(hadLocal)Q[f]=1});
+    persistSync();
+  }
+  var u=qp("fam");
+  if(u&&FAM_RE.test(u)){joinFam(u,true)}
+  else{fam=localStorage.getItem(FAMKEY);if(!fam||!FAM_RE.test(fam)){fam=newFam();try{localStorage.setItem(FAMKEY,fam)}catch(e){}}}
+}
+function joinFam(code,quiet){
+  var old=localStorage.getItem(FAMKEY);fam=code;try{localStorage.setItem(FAMKEY,code)}catch(e){}
+  if(old&&old!==code){Object.keys(F).forEach(function(f){if(F[f].at>0)Q[f]=1});persistSync()} /* 이 기기 기록을 새 가족 기록에 합침 */
+  if(!quiet){pull().then(push)}
+}
+function applyServer(S){
+  var ch=false;
+  Object.keys(S).forEach(function(f){
+    var l=F[f],s=S[f];
+    if(!l||s.at>l.at||(s.at===l.at&&!Q[f])){
+      if(!l||JSON.stringify(l.v)!==JSON.stringify(s.v))ch=true;
+      F[f]=s;delete Q[f];
+    }
+  });
+  Object.keys(F).forEach(function(f){if(!(f in S)&&F[f].at>0)Q[f]=1}); /* 서버에 없는 이 기기 기록은 다시 보냄 */
+  persistSync();
+  if(ch){st=fromFields(F);fixSt();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}renderAll()}
+}
+function tfetch(u,o){o=o||{};var ac=window.AbortController?new AbortController():null,t;if(ac){o.signal=ac.signal;t=setTimeout(function(){ac.abort()},10000)}
+  return fetch(u,o).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw e})}
+function pull(){
+  if(NOSYNC)return Promise.resolve();
+  return tfetch("/api/state?fam="+encodeURIComponent(fam),{cache:"no-store"})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(j){applyServer(j.fields||{});if(!Object.keys(Q).length)setSync("ok")})
+    .catch(function(){setSync("fail")});
+}
+function push(){
+  if(NOSYNC||SY.busy)return Promise.resolve();
+  var keys=Object.keys(Q);if(!keys.length){if(SY.state!=="fail")setSync("ok");return Promise.resolve()}
+  SY.busy=true;setSync("saving");
+  var ops=keys.slice(0,1500).map(function(f){var c=F[f];return [f,c?c.v:null,c?c.at:Date.now()]});
+  return tfetch("/api/state",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fam:fam,ops:ops})})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(){ops.forEach(function(o){if(F[o[0]]&&F[o[0]].at===o[2])delete Q[o[0]]});persistSync();SY.busy=false;setSync("ok");if(Object.keys(Q).length)return push()})
+    .catch(function(){SY.busy=false;setSync("fail")});
+}
+function schedulePush(){if(NOSYNC)return;clearTimeout(SY.timer);SY.timer=setTimeout(push,400)}
+function setSync(s){
+  if(s==="ok"){SY.last=Date.now();SY.failSince=0}
+  if(s==="fail"&&!SY.failSince)SY.failSince=Date.now();
+  SY.state=s;drawSync();
+}
+function drawSync(){
+  var chip=document.getElementById("syncChip"),bar=document.getElementById("syncBar");if(!chip||!bar)return;
+  var n=Object.keys(Q).length,d=new Date(SY.last);
+  chip.className="sync "+SY.state;
+  if(NOSYNC){chip.textContent="미리보기 (저장 안 함)";bar.hidden=true;return}
+  if(/github\.io$/.test(location.hostname)){chip.textContent="예비 주소";bar.hidden=false;bar.textContent="예비 주소라 기록이 저장되지 않아요. kids-morning-board.vercel.app 으로 열어 주세요";return}
+  chip.textContent=SY.state==="saving"?"저장 중":(SY.state==="fail"?"저장 실패":(SY.last?"서버 저장됨 "+pad(d.getHours())+":"+pad(d.getMinutes()):"서버 연결 중"));
+  if(SY.state==="fail"){bar.hidden=false;bar.textContent="서버에 저장하지 못했어요. 이 기기에 먼저 담아 두고 인터넷이 돌아오면 자동으로 올려요"+(n?" (대기 "+n+"건)":"")}
+  else bar.hidden=true;
+}
+function syncStart(){
+  drawSync();if(NOSYNC)return Promise.resolve();
+  var first=pull().then(push);
+  setInterval(function(){if(document.visibilityState!=="visible")return;if(Object.keys(Q).length)push();else pull()},20000);
+  window.addEventListener("online",function(){pull().then(push)});
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pull().then(push)});
+  return first;
+}
+function downloadJSON(){
+  var d=realToday(),blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),fam:fam,state:st},null,1)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="morning-board-"+d+".json";document.body.append(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+}
 
 /* ---------- 하루 목록 ---------- */
 function pianoDays(s){return s<="2026-12-31"?st.piano.dec:st.piano.normal}
@@ -656,6 +787,8 @@ function renderCols(){
   }else{
     var G=eveGroups(today);
     head(1,"home",p.school?"집에 오면":"저녁 정리",cnt(G.home,c));
+    var mm=morningList(),md=mm.filter(function(i){return c[i.key]}).length;
+    b1.append(el("div","msum"+(md===mm.length?" done":""),"오늘 아침 준비 "+md+"/"+mm.length+(md===mm.length?" 완료":"")));
     if(G.home.length)b1.append(listBox(G.home,c));else b1.append(el("p","focus","오늘은 정리할 것 없이 쉬어도 돼요"));
     if(G.home.length&&allDone(G.home,c))b1.append(el("div","clear","정리 끝! 잘했어"));
     head(2,"pencil",p.school?"숙제와 공부":"책 읽기",cnt(G.study,c));
@@ -749,7 +882,7 @@ function openParent(){
   askPin("부모 설정",function(){
     modal("부모 설정","star",function(m){
       var tabs=el("div","tabs"),body=el("div","form");m.append(tabs,body);
-      var T=[["rw","보상 목록"],["pt","점수 조정"],["mn","아침 체크"],["mc","마인크래프트"],["pn","피아노"],["set","기본 설정"],["log","기록"],["bk","백업"]];
+      var T=[["rw","보상 목록"],["pt","점수 조정"],["mn","아침 체크"],["mc","마인크래프트"],["pn","피아노"],["set","기본 설정"],["log","기록"],["dv","기기 연결"],["bk","백업"]];
       function show(id){Array.prototype.forEach.call(tabs.children,function(b){b.setAttribute("aria-selected",b.dataset.id===id?"true":"false")});body.innerHTML="";PANES[id](body)}
       T.forEach(function(t){var b=el("button",null,t[1]);b.type="button";b.dataset.id=t[0];b.setAttribute("role","tab");b.addEventListener("click",function(){show(t[0])});tabs.append(b)});
       show(st.pin==="0000"?"set":"rw");
@@ -757,6 +890,7 @@ function openParent(){
   });
 }
 function inp(type,val,id){var i=document.createElement("input");i.type=type;i.value=val;if(id)i.id=id;return i}
+function copyText(f){f.select();var p=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(f.value):Promise.reject();p.then(function(){toast("복사했어요")},function(){toast("글자를 길게 눌러 복사해 주세요")})}
 function btn(t,cls,fn){var b=el("button","btn"+(cls?" "+cls:""),t);b.type="button";b.addEventListener("click",fn);return b}
 var ICON_CHOICES=["wake","bed","wash","dress","eat","bag","book","pencil","star","heart","home","sun","snack","toy"];
 function dayToggles(arr,onChange){
@@ -828,12 +962,39 @@ var PANES={
     L.forEach(function(l){var d=new Date(l.at),r=el("div");r.append(el("span","note",(d.getMonth()+1)+"/"+d.getDate()+" "+pad(d.getHours())+":"+pad(d.getMinutes())),el("span",null,(l.kind==="spend"?"보상 · ":"조정 · ")+l.note),el("span","amt",(l.amt>0?"+":"")+l.amt));box.append(r)});
     b.append(box);
   },
+  dv:function(b){
+    b.append(el("p","note","기록은 서버(Vercel + Upstash Redis)에 저장되고, 이 기기에는 사본만 있어요. 같은 가족 코드로 연 기기끼리 같은 기록을 봐요."));
+    var link=location.origin+"/?fam="+fam;
+    b.append(el("h3",null,"다른 기기 연결 (부모님 폰 등)"),el("p","note","이 주소를 다른 기기에서 열면 같은 기록이 보여요. 홈 화면에 추가할 때도 이 주소로 연 뒤 추가하세요."));
+    var li=inp("text",link,"dv-link");li.readOnly=true;
+    var r1=el("div","frow two");r1.append(li,btn("주소 복사","pri",function(){copyText(li)}));b.append(r1);
+    b.append(el("h3",null,"다른 가족 코드로 연결"),el("p","note","다른 기기에서 받은 주소나 가족 코드를 넣으면 이 기기 기록이 그 기록에 합쳐져요."));
+    var ci=inp("text","","dv-code");ci.placeholder="주소 또는 가족 코드";
+    var r2=el("div","frow two");r2.append(ci,btn("이 코드로 연결","del",function(){var v=ci.value.trim(),m=v.match(/fam=([A-Za-z0-9]+)/);if(m)v=m[1];if(!FAM_RE.test(v)){toast("코드가 올바르지 않아요");return}joinFam(v);toast("연결했어요");b.innerHTML="";PANES.dv(b)}));b.append(r2);
+    var n=Object.keys(Q).length;
+    b.append(el("p","note","지금 상태 : "+(NOSYNC?"미리보기라 저장하지 않음":(SY.state==="fail"?"서버 연결 실패, 대기 "+n+"건":(n?"보내는 중 "+n+"건":"서버와 같음")))));
+  },
   bk:function(b){
-    b.append(el("p","note","기록은 이 기기(아이패드)에만 저장돼요. 가끔 복사해서 메모에 붙여 두면 기기를 바꿔도 되살릴 수 있어요."));
+    b.append(el("p","note","기록은 서버에 저장되고, 매일 새벽 3시에 서버가 그날 사본을 따로 보관해요(90일). 파일로도 내려받을 수 있어요."));
+    b.append(btn("파일로 내려받기 (JSON)","pri",downloadJSON));
+    b.append(el("h3",null,"서버 사본으로 되돌리기"));
+    var box=el("div");box.append(el("p","note","불러오는 중"));b.append(box);
+    fetch("/api/backup?fam="+encodeURIComponent(fam)+"&list=1",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+      box.innerHTML="";
+      if(!j.days||!j.days.length){box.append(el("p","note","아직 사본이 없어요. 매일 새벽에 만들어져요."));return}
+      j.days.slice(0,14).forEach(function(d){
+        var lab=d.slice(0,4)+"-"+d.slice(4,6)+"-"+d.slice(6),row=el("div","frow two");
+        row.append(el("span",null,lab+" 새벽 사본"),btn("이 날로 되돌리기","del",function(){
+          if(!confirm(lab+" 사본으로 체크와 설정을 되돌릴까요? 그 뒤에 생긴 보석 기록은 남아요."))return;
+          fetch("/api/backup?fam="+encodeURIComponent(fam)+"&day="+d,{cache:"no-store"}).then(function(r){return r.json()}).then(function(j2){
+            if(!j2.fields)throw 0;st=fromFields(j2.fields);fixSt();save();renderAll();toast(lab+" 사본으로 되돌렸어요")}).catch(function(){toast("되돌리지 못했어요")})}));
+        box.append(row)});
+    }).catch(function(){box.innerHTML="";box.append(el("p","note","서버에 연결하지 못했어요"))});
+    b.append(el("h3",null,"글자로 복사, 붙여 넣기"));
     var ta=document.createElement("textarea");ta.id="bk-text";ta.value=JSON.stringify(st);
     var r=el("div","frow two");
-    r.append(btn("복사","pri",function(){ta.select();var p=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(ta.value):Promise.reject();p.then(function(){toast("복사했어요")},function(){toast("글자를 길게 눌러 복사해 주세요")})}),
-      btn("붙여 넣은 내용으로 되살리기","del",function(){try{var o=JSON.parse(ta.value);if(!o||typeof o!=="object"||!o.checks)throw 0;st=Object.assign(JSON.parse(JSON.stringify(DEF)),o);save();renderAll();loadWeather();toast("되살렸어요")}catch(e){toast("내용이 올바르지 않아요")}}));
+    r.append(btn("복사","pri",function(){copyText(ta)}),
+      btn("붙여 넣은 내용으로 되살리기","del",function(){try{var o=JSON.parse(ta.value);if(o&&o.state)o=o.state;if(!o||typeof o!=="object"||!o.checks)throw 0;st=Object.assign(JSON.parse(JSON.stringify(DEF)),o);fixSt();save();renderAll();loadWeather();toast("되살렸어요")}catch(e){toast("내용이 올바르지 않아요")}}));
     b.append(ta,r);
   }
 };
@@ -848,20 +1009,21 @@ function toggleWake(){
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){if(wakeOn&&!lock&&"wakeLock" in navigator)navigator.wakeLock.request("screen").then(function(l){lock=l},function(){});tickClock()}});
 
 /* 시작 */
-load();mode=curMode();setSky();makeStars();renderAll();
+load();mode=curMode();setSky();makeStars();renderAll();var booted=syncStart();
 document.getElementById("clock").textContent=pad(new Date().getHours())+":"+pad(new Date().getMinutes());
 loadWeather();
 setInterval(tickClock,1000);
 setInterval(loadWeather,30*60000);
 document.getElementById("shopBtn").addEventListener("click",openShop);
 document.getElementById("parentBtn").addEventListener("click",openParent);
-if(!st.name)setTimeout(function(){
+booted.then(function(){if(!st.name)setTimeout(function(){
+  if(st.name)return;
   modal("처음 설정","star",function(m,close){
     var i=inp("text","","first-name");i.placeholder="아이 이름 (예: 하늘)";i.maxLength=12;
-    m.append(el("p","note","보드에 부를 아이 이름을 넣어 주세요. 이 기기에만 저장돼요."),i,
+    m.append(el("p","note","보드에 부를 아이 이름을 넣어 주세요. 기록은 서버에 저장돼요. 이미 쓰는 기기가 있으면 그 기기의 부모 설정 > 기기 연결 주소로 여세요."),i,
       btn("시작하기","pri",function(){st.name=i.value.trim();save();renderAll();close();toast("부모 설정에서 번호 0000을 꼭 바꿔 주세요")}));
   });
-},300);
+},300)});
 })();
 </script>
 </body>
