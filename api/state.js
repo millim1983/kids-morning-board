@@ -1,7 +1,7 @@
 // GET  /api/state?fam=CODE         -> {ok, fields:{필드:{at,v}}, now}
 // POST /api/state {fam, ops:[[필드, 값, at], ...]}
 //   칸마다 at(ms) 비교 : 서버 값보다 at 이 클 때만 쓴다(같거나 작으면 무시). 동시 입력에도 서로 덮어쓰지 않는다
-const { kv, FAM_RE, famKey, parseHash } = require("./_kv");
+const { kv, FAM_RE, APP_RE, famKey, parseHash } = require("./_kv");
 
 const LUA = `
 local n = 0
@@ -29,14 +29,16 @@ module.exports = async (req, res) => {
   try {
     if (req.method === "GET") {
       const fam = String(req.query.fam || "");
-      if (!FAM_RE.test(fam)) return res.status(400).json({ ok: false, error: "bad fam" });
-      const fields = parseHash(await kv(["HGETALL", famKey(fam)]));
+      const app = String(req.query.app || "");
+      if (!FAM_RE.test(fam) || (app && !APP_RE.test(app))) return res.status(400).json({ ok: false, error: "bad fam" });
+      const fields = parseHash(await kv(["HGETALL", famKey(fam, app)]));
       return res.status(200).json({ ok: true, fields, now: Date.now() });
     }
     if (req.method === "POST") {
       const b = await readBody(req);
       const fam = String(b.fam || "");
-      if (!FAM_RE.test(fam)) return res.status(400).json({ ok: false, error: "bad fam" });
+      const app = String(b.app || "");
+      if (!FAM_RE.test(fam) || (app && !APP_RE.test(app))) return res.status(400).json({ ok: false, error: "bad fam" });
       const ops = Array.isArray(b.ops) ? b.ops.slice(0, 2000) : [];
       const argv = [];
       for (const op of ops) {
@@ -49,7 +51,7 @@ module.exports = async (req, res) => {
       }
       let n = 0;
       if (argv.length) {
-        n = await kv(["EVAL", LUA, "1", famKey(fam), ...argv]);
+        n = await kv(["EVAL", LUA, "1", famKey(fam, app), ...argv]);
         await kv(["SADD", "kmb:fams", fam]);
       }
       return res.status(200).json({ ok: true, written: n, now: Date.now() });

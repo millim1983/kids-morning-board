@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>구구단 탐험</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="구구단">
+<meta name="theme-color" content="#6cc0ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* 화면 : 하늘 위 픽셀 패널 한 장. 홈(단 고르기) / 외우기 / 연습 · 도전(문제 + 숫자판) / 결과 / 기록 */
+@font-face{font-family:"Galmuri11";src:url("../fonts/Galmuri11.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Galmuri11";src:url("../fonts/Galmuri11-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{--ink:#2a2622;--ink2:#5a5148;--paper:#fff6e4;--paper2:#f3e6c8;--wood:#b87a3e;--wood-d:#7c4d22;--slot:#4a4038;
+  --grass:#5cbf4a;--grass-d:#3f9a33;--dirt:#8b5a2b;--dirt-d:#6e4420;--dirt-l:#a06a38;--gem:#4fd6e0;--gold:#ffd23f;--heart:#e8483c;--done:#e2f6d6;
+  --f:"Galmuri11","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:linear-gradient(180deg,#6cc0ff 0%,#d4f0ff 78%) fixed;color:var(--ink);font-family:var(--f);font-size:17px;line-height:1.45;-webkit-font-smoothing:none;
+  -webkit-tap-highlight-color:transparent;min-height:100dvh;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+h1,h2,p{margin:0}
+.ground{position:fixed;left:0;right:0;bottom:0;height:calc(36px + env(safe-area-inset-bottom,0px));z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,var(--grass) 0 12px,var(--grass-d) 12px 16px,transparent 16px),repeating-linear-gradient(90deg,transparent 0 28px,var(--dirt-d) 28px 32px),repeating-linear-gradient(180deg,var(--dirt) 0 14px,var(--dirt-l) 14px 18px,var(--dirt) 18px 28px)}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px;
+  padding:calc(30px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(56px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
+.panel{background:var(--paper);border:4px solid var(--ink);box-shadow:6px 6px 0 rgba(42,38,34,.35);padding:16px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:1.9rem;color:#fff;text-shadow:3px 3px 0 var(--ink);flex:1;min-width:0}
+.btn{background:var(--paper);border:4px solid var(--ink);padding:10px 16px;font-weight:700;box-shadow:inset 0 -5px 0 var(--paper2);min-height:48px}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.btn.gold{background:var(--gold);box-shadow:inset 0 -5px 0 #e0a800}
+.btn.green{background:var(--grass);color:#fff;box-shadow:inset 0 -5px 0 var(--grass-d)}
+.btn.sm{padding:6px 12px;min-height:40px;font-size:.9rem}
+.note{color:var(--ink2);font-size:.9rem}
+.panel .note+*{margin-top:8px}
+.panel *+.note{margin-top:10px}
+
+/* 홈 */
+.dans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dan{background:var(--paper2);border:4px solid var(--ink);padding:12px 6px 10px;text-align:center;box-shadow:inset 0 -6px 0 #e0cf9f;display:flex;flex-direction:column;gap:4px;align-items:center}
+.dan:active{transform:translateY(3px)}
+.dan .n{font-size:2.2rem;font-weight:700;line-height:1.1}
+.dan .st{font-size:1.2rem;letter-spacing:2px;color:#c9b88a}
+.dan .st b{color:#f2a900;font-weight:400}
+.dan.full{background:var(--done)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.modes .btn{display:flex;flex-direction:column;gap:2px;align-items:center;padding:12px 8px}
+.modes .btn small{font-weight:400;font-size:.8rem;color:var(--ink2)}
+.modes .btn.green small{color:#eaffdf}
+.stat{display:flex;gap:18px;flex-wrap:wrap;font-size:.95rem}
+.stat b{font-size:1.3rem}
+
+/* 외우기 */
+.learn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.row{background:#fff;border:3px solid var(--ink);padding:10px 6px;font-size:1.5rem;font-weight:700;text-align:center}
+.row .a{color:var(--heart)}
+.row.hide .a{color:transparent;background:var(--paper2);border-radius:0}
+.skip{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.skip span{background:var(--slot);color:var(--gold);padding:4px 10px;font-weight:700}
+
+/* 문제 */
+.play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.qbox{display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;min-height:300px}
+.q{font-size:clamp(3rem,9vw,5.2rem);font-weight:700;line-height:1.1;white-space:nowrap}
+.ans{min-width:150px;min-height:92px;border:4px solid var(--ink);background:#fff;font-size:4rem;font-weight:700;line-height:84px;padding:0 16px}
+.ans.ok{background:var(--done);border-color:var(--grass-d)}
+.ans.no{background:#ffd9d4;border-color:var(--heart);animation:shake .3s steps(4)}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.msg{min-height:1.6em;font-weight:700;font-size:1.2rem}
+.msg.no{color:var(--heart)}.msg.ok{color:var(--grass-d)}
+.prog{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.prog i{width:18px;height:18px;border:3px solid var(--ink);background:#fff}
+.prog i.ok{background:var(--grass)}.prog i.no{background:var(--heart)}
+.timer{font-size:1.6rem;font-weight:700}
+.timer.low{color:var(--heart)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.key{background:var(--paper2);border:4px solid var(--ink);font-size:2.2rem;font-weight:700;min-height:74px;box-shadow:inset 0 -6px 0 #e0cf9f}
+.key:active{transform:translateY(3px);box-shadow:none;background:var(--gold)}
+.key.fn{font-size:1.1rem;background:#fff}
+
+/* 결과 · 기록 */
+.res{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.res .big{font-size:3rem;font-weight:700}
+.res .stars{font-size:3rem;color:#c9b88a;letter-spacing:6px}
+.res .stars b{color:#f2a900;font-weight:400}
+.wrongs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.wrongs span{background:#fff;border:3px solid var(--heart);padding:4px 10px;font-weight:700}
+.grid{display:grid;grid-template-columns:auto repeat(9,minmax(0,1fr));gap:3px;font-size:.85rem;text-align:center}
+.grid div{padding:6px 0;border:2px solid var(--ink);background:#e9e4d8;font-weight:700}
+.grid .h{background:var(--slot);color:#fff;padding:6px 8px}
+.grid .g{background:#8fd97c}.grid .y{background:#ffe08a}.grid .r{background:#ff9d92}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem}
+.legend i{display:inline-block;width:14px;height:14px;border:2px solid var(--ink);vertical-align:-2px;margin-right:4px}
+
+.sync{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));z-index:30;font-size:.72rem;color:var(--ink2);background:var(--paper);border:2px solid var(--ink);padding:1px 6px;white-space:nowrap;opacity:.9}
+.sync.fail{background:#c0392b;color:#fff}
+.syncbar{position:fixed;top:0;left:0;right:0;z-index:70;background:#c0392b;color:#fff;font-weight:700;font-size:1.05rem;text-align:center;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:4px solid var(--ink)}
+.syncbar[hidden]{display:none}
+@media (max-width:700px){
+  .play{grid-template-columns:1fr}.qbox{min-height:0}
+  .dans{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.dan .n{font-size:1.6rem}.dan .st{font-size:.9rem;letter-spacing:0}
+  .modes{grid-template-columns:1fr}.learn{grid-template-columns:repeat(2,minmax(0,1fr))}.row{font-size:1.2rem}
+  .key{min-height:58px;font-size:1.8rem}.top h1{font-size:1.4rem}
+  .grid{font-size:.72rem;gap:2px}.grid .h{padding:6px 2px}.panel{padding:12px}
+}
+</style>
+</head>
+<body>
+<div class="ground" aria-hidden="true"></div>
+<div class="syncbar" id="syncBar" role="alert" hidden></div>
+<span class="sync" id="syncChip">서버 연결 중</span>
+<div class="wrap" id="app"></div>
+<script>
+(function(){
+"use strict";
+function pad(n){return String(n).padStart(2,"0")}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function btn(t,cls,fn){var b=el("button","btn"+(cls?" "+cls:""),t);b.type="button";b.addEventListener("click",fn);return b}
+function qp(k){try{return new URLSearchParams(location.search).get(k)}catch(e){return null}}
+function today(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+
+/* ---------- 서버 저장 (/api/state, app=gugu) ----------
+   칸 : f:<단>x<수> {c 맞음, w 틀림, t 마지막}  d:<단> {star, best, sec}  ch {best}  day:<날짜> {q, c}
+   기기에는 칸 사본(FK)과 못 보낸 대기열(QK)만 둔다. 가족 코드는 아침 보드와 같은 키 */
+var FK="gugu-fields-v1",QK="gugu-queue-v1",FAMK="morning-board-fam",FAM_RE=/^[A-Za-z0-9]{16,40}$/;
+var F={},Q={},fam=null,SY={state:"boot",last:0,busy:false,timer:null};
+var NOSYNC=location.protocol==="file:"||qp("preview")==="1";
+function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lset(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function newFam(){var a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789",r=new Uint32Array(22),s="";crypto.getRandomValues(r);for(var i=0;i<r.length;i++)s+=a[r[i]%a.length];return s}
+function persist(){if(NOSYNC)return;lset(FK,JSON.stringify(F));lset(QK,JSON.stringify(Q))}
+function boot(){
+  try{F=JSON.parse(ls(FK)||"{}")||{}}catch(e){F={}}
+  try{Q=JSON.parse(ls(QK)||"{}")||{}}catch(e){Q={}}
+  var u=qp("fam"),old=ls(FAMK);
+  if(u&&FAM_RE.test(u)){fam=u;lset(FAMK,u);if(old&&old!==u){Object.keys(F).forEach(function(f){Q[f]=1});persist()}}
+  else if(old&&FAM_RE.test(old))fam=old;
+  else{fam=newFam();lset(FAMK,fam)}
+}
+function getF(f,d){return F[f]?F[f].v:d}
+function setF(f,v){F[f]={v:v,at:Math.max(Date.now(),(F[f]?F[f].at:0)+1)};Q[f]=1;persist();drawSync();if(!NOSYNC){clearTimeout(SY.timer);SY.timer=setTimeout(push,500)}}
+function tfetch(u,o){o=o||{};var ac=window.AbortController?new AbortController():null,t;if(ac){o.signal=ac.signal;t=setTimeout(function(){ac.abort()},10000)}
+  return fetch(u,o).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw e})}
+function pull(){
+  if(NOSYNC)return Promise.resolve();
+  return tfetch("/api/state?app=gugu&fam="+encodeURIComponent(fam),{cache:"no-store"})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(j){var S=j.fields||{},ch=false;
+      Object.keys(S).forEach(function(f){var l=F[f],s=S[f];if(!l||s.at>l.at||(s.at===l.at&&!Q[f])){if(!l||JSON.stringify(l.v)!==JSON.stringify(s.v))ch=true;F[f]=s;delete Q[f]}});
+      Object.keys(F).forEach(function(f){if(!(f in S))Q[f]=1});
+      persist();if(!Object.keys(Q).length)setSync("ok");if(ch&&view==="home")home()})
+    .catch(function(){setSync("fail")});
+}
+function push(){
+  if(NOSYNC||SY.busy)return Promise.resolve();
+  var keys=Object.keys(Q);if(!keys.length){if(SY.state!=="fail")setSync("ok");return Promise.resolve()}
+  SY.busy=true;setSync("saving");
+  var ops=keys.map(function(f){return [f,F[f].v,F[f].at]});
+  return tfetch("/api/state",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fam:fam,app:"gugu",ops:ops})})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(){ops.forEach(function(o){if(F[o[0]]&&F[o[0]].at===o[2])delete Q[o[0]]});persist();SY.busy=false;setSync("ok");if(Object.keys(Q).length)return push()})
+    .catch(function(){SY.busy=false;setSync("fail")});
+}
+function setSync(s){if(s==="ok")SY.last=Date.now();SY.state=s;drawSync()}
+function drawSync(){
+  var chip=document.getElementById("syncChip"),bar=document.getElementById("syncBar"),n=Object.keys(Q).length,d=new Date(SY.last);
+  chip.className="sync "+SY.state;
+  if(NOSYNC){chip.textContent="미리보기 (저장 안 함)";bar.hidden=true;return}
+  if(/github\.io$/.test(location.hostname)){chip.textContent="예비 주소";bar.hidden=false;bar.textContent="예비 주소라 기록이 저장되지 않아요. kids-morning-board.vercel.app/gugudan 으로 열어 주세요";return}
+  chip.textContent=SY.state==="saving"?"저장 중":(SY.state==="fail"?"저장 실패":(SY.last?"서버 저장됨 "+pad(d.getHours())+":"+pad(d.getMinutes()):"서버 연결 중"));
+  if(SY.state==="fail"){bar.hidden=false;bar.textContent="서버에 저장하지 못했어요. 이 기기에 먼저 담아 두고 인터넷이 돌아오면 자동으로 올려요"+(n?" (대기 "+n+"건)":"")}else bar.hidden=true;
+}
+
+/* ---------- 기록 ---------- */
+function fact(a,b){return getF("f:"+a+"x"+b,{c:0,w:0,t:0})}
+function mark(a,b,ok){var r=fact(a,b);r={c:r.c+(ok?1:0),w:r.w+(ok?0:1),t:Date.now()};setF("f:"+a+"x"+b,r);
+  var k="day:"+today(),d=getF(k,{q:0,c:0});setF(k,{q:d.q+1,c:d.c+(ok?1:0)})}
+function grade(a,b){var r=fact(a,b),n=r.c+r.w;if(!n)return "";var p=r.c/n;return (p>=0.9&&r.c>=3)?"g":(p>=0.6?"y":"r")}
+function weakList(){var L=[];for(var a=2;a<=9;a++)for(var b=1;b<=9;b++){var r=fact(a,b),n=r.c+r.w;if(n&&grade(a,b)!=="g")L.push({a:a,b:b,s:r.w*2-r.c})}
+  L.sort(function(x,y){return y.s-x.s});return L}
+function danInfo(d){return getF("d:"+d,{star:0,best:0,sec:0})}
+function stars(n){var s=el("span","st");for(var i=0;i<3;i++){if(i<n)s.append(el("b",null,"★"));else s.append(document.createTextNode("★"))}return s}
+
+/* ---------- 화면 ---------- */
+var app=document.getElementById("app"),view="home",tick=null;
+function clear(v){view=v;clearInterval(tick);tick=null;app.innerHTML="";window.scrollTo(0,0)}
+function topbar(title,back){var t=el("div","top");t.append(el("h1",null,title));if(back)t.append(btn("처음으로","sm",home));return t}
+
+function home(){
+  clear("home");
+  var nm="";try{nm=(JSON.parse(ls("morning-board-v1")||"{}").name)||""}catch(e){}
+  nm=qp("name")||nm;
+  var t=el("div","top");t.append(el("h1",null,(nm?nm+"의 ":"")+"구구단 탐험"));
+  var bl=btn("아침 보드","sm",function(){location.href="../?fam="+encodeURIComponent(fam)});t.append(btn("기록","sm",record),bl);app.append(t);
+  var d=getF("day:"+today(),{q:0,c:0}),total=0,got=0;for(var i=2;i<=9;i++){got+=danInfo(i).star;total+=3}
+  var s=el("div","panel stat");
+  function st(lab,val){var x=el("div");x.append(el("b",null,val),document.createTextNode(" "+lab));return x}
+  s.append(st("오늘 푼 문제",String(d.q)),st("오늘 맞힌 문제",String(d.c)),st("모은 별 (24개 중)",String(got)),st("60초 도전 최고",String(getF("ch",{best:0}).best)));
+  app.append(s);
+  var p=el("div","panel"),g=el("div","dans");
+  p.append(el("p","note","단을 골라 보세요. 외우기 다음에 연습으로 별을 모아요"));
+  for(var n=2;n<=9;n++)(function(n){var info=danInfo(n),b=el("button","dan"+(info.star>=3?" full":""));b.type="button";
+    b.append(el("span","n",n+"단"),stars(info.star));b.addEventListener("click",function(){learn(n)});g.append(b)})(n);
+  p.append(g);app.append(p);
+  var m=el("div","modes"),w=weakList();
+  function mode(t,sub,cls,fn){var b=btn("",cls,fn);b.append(el("span",null,t),el("small",null,sub));return b}
+  m.append(mode("섞어서 연습","배운 단을 섞어서 10문제","gold",function(){play({kind:"mix"})}),
+    mode("60초 도전","60초 동안 몇 개 맞힐까","green",function(){play({kind:"ch"})}),
+    mode("약한 구구 다시",w.length?("자주 틀린 "+Math.min(10,w.length)+"문제"):"아직 틀린 문제가 없어요","",function(){if(w.length)play({kind:"weak"})}));
+  app.append(m);
+}
+
+function learn(n){
+  clear("learn");app.append(topbar(n+"단 외우기",true));
+  var p=el("div","panel"),g=el("div","learn"),rows=[],hidden=false;
+  for(var b=1;b<=9;b++)(function(b){var r=el("button","row");r.type="button";r.append(document.createTextNode(n+" × "+b+" = "),el("span","a",String(n*b)));
+    r.addEventListener("click",function(){r.classList.toggle("hide")});rows.push(r);g.append(r)})(b);
+  p.append(el("p","note",n+"씩 뛰어 세기"));
+  var sk=el("div","skip");for(var i=1;i<=9;i++)sk.append(el("span",null,String(n*i)));p.append(sk);
+  p.append(el("p","note","소리 내어 읽어요. 칸을 누르면 답이 가려져요"),g);app.append(p);
+  var act=el("div","modes");
+  act.append(btn("답 모두 가리기","",function(){hidden=!hidden;rows.forEach(function(r){r.classList.toggle("hide",hidden)});this.textContent=hidden?"답 모두 보기":"답 모두 가리기"}),
+    btn("순서대로 연습","gold",function(){play({kind:"dan",n:n,order:true})}),
+    btn("섞어서 연습 (별 모으기)","green",function(){play({kind:"dan",n:n})}));
+  app.append(act);
+}
+
+function buildQs(o){
+  var L=[],a,b;
+  if(o.kind==="dan"){for(b=1;b<=9;b++)L.push({a:o.n,b:b});if(!o.order)shuffle(L)}
+  else if(o.kind==="weak"){L=weakList().slice(0,10).map(function(x){return {a:x.a,b:x.b}});shuffle(L)}
+  else{ /* 섞어서 · 도전 : 별을 딴 단에서 낸다. 아직 없으면 2단, 5단 */
+    var pool=[],learned=[];for(a=2;a<=9;a++)if(danInfo(a).star>0)learned.push(a);if(!learned.length)learned=[2,5];
+    learned.forEach(function(a){for(b=2;b<=9;b++){pool.push({a:a,b:b});var g=grade(a,b);if(g==="r"||g==="y")pool.push({a:a,b:b})}});
+    shuffle(pool);L=o.kind==="ch"?pool:pool.slice(0,10)}
+  return L;
+}
+function play(o){
+  clear("play");
+  var title=o.kind==="dan"?(o.n+"단 "+(o.order?"순서대로":"섞어서")):(o.kind==="mix"?"섞어서 연습":(o.kind==="ch"?"60초 도전":"약한 구구 다시"));
+  app.append(topbar(title,true));
+  var qs=buildQs(o),i=0,input="",lock=false,ok=0,firstWrong=[],retry=[],t0=Date.now(),left=60,total=qs.length;
+  var box=el("div","play"),qb=el("div","panel qbox"),q=el("div","q"),ans=el("div","ans"),msg=el("div","msg"),prog=el("div","prog"),tm=el("div","timer");
+  if(o.kind==="ch"){qb.append(tm);tm.textContent="60초"}
+  qb.append(q,ans,msg);if(o.kind!=="ch"){for(var k=0;k<total;k++)prog.append(el("i"));qb.append(prog)}else qb.append(prog);
+  var padBox=el("div","panel"),pd=el("div","pad");
+  ["1","2","3","4","5","6","7","8","9","지우기","0","모르겠어"].forEach(function(kx){var b=el("button","key"+(isNaN(kx)?" fn":""),kx);b.type="button";b.addEventListener("click",function(){press(kx)});pd.append(b)});
+  padBox.append(pd);box.append(qb,padBox);app.append(box);
+  function show(){var c=qs[i];q.textContent=c.a+" × "+c.b+" =";input="";ans.textContent="";ans.className="ans";msg.textContent="";msg.className="msg";lock=false}
+  function next(){i++;if(i>=qs.length){if(o.kind!=="ch"&&retry.length){qs=qs.concat(retry.splice(0));}}
+    if(i>=qs.length){if(o.kind==="ch"){qs=qs.concat(shuffle(buildQs(o)))}else return finish()}show()}
+  function judge(right){
+    var c=qs[i],isRetry=i>=total&&o.kind!=="ch";lock=true;
+    if(!isRetry)mark(c.a,c.b,right);
+    if(right){ok+=isRetry?0:1;ans.classList.add("ok");msg.textContent="정답!";msg.className="msg ok";if(o.kind==="ch")prog.textContent="맞힌 개수 "+ok;else if(!isRetry)prog.children[i].className="ok";setTimeout(next,o.kind==="ch"?250:550)}
+    else{ans.classList.add("no");ans.textContent=input||"?";msg.textContent=c.a+" × "+c.b+" = "+(c.a*c.b);msg.className="msg no";
+      if(o.kind!=="ch"){if(!isRetry){prog.children[i].className="no";firstWrong.push(c)}retry.push(c)}
+      setTimeout(next,o.kind==="ch"?900:1700)}
+  }
+  function press(kx){
+    if(lock)return;var c=qs[i],need=String(c.a*c.b);
+    if(kx==="지우기"){input=input.slice(0,-1);ans.textContent=input;return}
+    if(kx==="모르겠어"){input="";return judge(false)}
+    if(input.length>=2)return;input+=kx;ans.textContent=input;
+    if(input.length>=need.length)judge(input===need);
+  }
+  function onKey(e){if(view!=="play"){document.removeEventListener("keydown",onKey);return}if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("지우기")}
+  document.addEventListener("keydown",onKey);
+  function finish(){
+    clearInterval(tick);var sec=Math.round((Date.now()-t0)/1000);clear("result");app.append(topbar(title+" 결과",true));
+    var p=el("div","panel res"),star=0;
+    if(o.kind==="ch"){var best=getF("ch",{best:0}).best,rec=ok>best;if(rec)setF("ch",{best:ok,at:today()});
+      p.append(el("div","big",ok+"개 맞혔어요"),el("p",null,rec?"새 기록! 지난 최고는 "+best+"개":"최고 기록은 "+best+"개"))}
+    else{
+      p.append(el("div","big",total+"문제 중 "+ok+"개"));
+      if(o.kind==="dan"&&!o.order){star=ok===total?(sec<=40?3:2):(ok>=total-2?1:0);var info=danInfo(o.n);
+        if(star>info.star||(star===info.star&&ok===total&&(!info.sec||sec<info.sec)))setF("d:"+o.n,{star:Math.max(star,info.star),best:Math.max(ok,info.best),sec:ok===total?(info.sec?Math.min(sec,info.sec):sec):info.sec});
+        var ss=el("div","stars");for(var s=0;s<3;s++){if(s<star)ss.append(el("b",null,"★"));else ss.append(document.createTextNode("★"))}
+        p.append(ss,el("p","note","별 1개 : 7개 이상 / 별 2개 : 모두 정답 / 별 3개 : 모두 정답 + 40초 안 (이번 "+sec+"초)"))}
+      if(firstWrong.length){p.append(el("p",null,"다시 볼 구구"));var w=el("div","wrongs");firstWrong.forEach(function(c){w.append(el("span",null,c.a+" × "+c.b+" = "+c.a*c.b))});p.append(w)}
+      else p.append(el("p",null,"하나도 안 틀렸어요. 멋져요!"));
+    }
+    var act=el("div","modes");act.append(btn("한 번 더","gold",function(){play(o)}),btn(o.kind==="dan"?o.n+"단 다시 외우기":"기록 보기","",function(){o.kind==="dan"?learn(o.n):record()}),btn("처음으로","green",home));
+    app.append(p,act);
+  }
+  if(!qs.length)return home();
+  show();
+  if(o.kind==="ch"){t0=Date.now();tick=setInterval(function(){left=60-Math.floor((Date.now()-t0)/1000);tm.textContent=Math.max(0,left)+"초";tm.className="timer"+(left<=10?" low":"");if(left<=0){clearInterval(tick);finish()}},250)}
+}
+
+function record(){
+  clear("record");app.append(topbar("구구단 기록",true));
+  var p=el("div","panel"),g=el("div","grid");
+  g.append(el("div","h","단"));for(var b=1;b<=9;b++)g.append(el("div","h","×"+b));
+  for(var a=2;a<=9;a++){g.append(el("div","h",a+"단"));for(b=1;b<=9;b++){var r=fact(a,b),c=el("div",grade(a,b),String(a*b));c.title="맞음 "+r.c+", 틀림 "+r.w;g.append(c)}}
+  var lg=el("div","legend");[["g","잘해요 (3번 이상, 90% 이상 정답)"],["y","연습 중"],["r","자주 틀려요"],["","아직 안 풀었어요"]].forEach(function(x){var s=el("span"),i=el("i");i.style.background=x[0]==="g"?"#8fd97c":x[0]==="y"?"#ffe08a":x[0]==="r"?"#ff9d92":"#e9e4d8";s.append(i,document.createTextNode(x[1]));lg.append(s)});
+  p.append(g,lg);app.append(p);
+  var days=Object.keys(F).filter(function(k){return k.indexOf("day:")===0}).sort().reverse().slice(0,7),p2=el("div","panel");
+  p2.append(el("p",null,"최근 연습"));
+  if(!days.length)p2.append(el("p","note","아직 기록이 없어요"));
+  days.forEach(function(k){var d=F[k].v;p2.append(el("p","note",k.slice(4)+" : "+d.q+"문제 중 "+d.c+"개 정답"))});
+  p2.append(el("p","note","기록은 서버에 저장돼요. 아침 보드와 같은 가족 코드를 써서 다른 기기에서도 같은 기록이 보여요"));
+  var act=el("div","modes");
+  act.append(btn("기록 파일로 내려받기","",function(){var o={};Object.keys(F).forEach(function(k){o[k]=F[k].v});var blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),gugudan:o},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="gugudan-"+today()+".json";document.body.append(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}));
+  app.append(p2,act);
+}
+
+boot();home();drawSync();
+if(!NOSYNC){pull().then(push);setInterval(function(){if(document.visibilityState!=="visible")return;if(Object.keys(Q).length)push();else if(view==="home"||view==="record")pull()},20000);
+  window.addEventListener("online",function(){pull().then(push)});
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pull().then(push)})}
+})();
+</script>
+</body>
+</html>

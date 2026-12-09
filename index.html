@@ -688,6 +688,7 @@ function renderHeader(){
   else if(today<=END){box.append(el("span","chip dk","방학 "+(diff(START,today)+1)+"일째"),el("span","chip","개학 D-"+diff(today,OPEN)))}
   if(p.ph)box.append(el("span","chip",p.ph.name));
   if(p.hol)box.append(el("span","chip gd",p.hol));
+  var gl=el("a","chip","구구단 탐험 가기");gl.href="gugudan/?fam="+encodeURIComponent(fam||"");gl.style.textDecoration="none";gl.style.color="inherit";box.append(gl);
   if(p.trip)box.append(el("span","chip gd","여행 추천 기간"));
 }
 function tickClock(){

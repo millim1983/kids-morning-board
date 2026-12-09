@@ -3,6 +3,8 @@
   "crons": [{ "path": "/api/backup", "schedule": "0 18 * * *" }],
   "headers": [
     { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
-    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/gugudan/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/gugudan", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ]
 }

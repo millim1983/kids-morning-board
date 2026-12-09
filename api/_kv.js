@@ -16,7 +16,9 @@ async function kv(cmd) {
 
 // 가족 코드 : 영문 · 숫자 16-40자. 이 코드를 아는 기기만 그 집 기록을 읽고 쓴다
 const FAM_RE = /^[A-Za-z0-9]{16,40}$/;
-const famKey = (fam) => "kmb:f:" + fam;
+// app 이 없으면 아침 보드, "gugu" 면 구구단 기록
+const APP_RE = /^[a-z]{2,12}$/;
+const famKey = (fam, app) => "kmb:f:" + fam + (app ? ":" + app : "");
 
 // HGETALL 결과(평면 배열)를 {필드: {at, v}} 로
 function parseHash(arr) {
@@ -32,4 +34,4 @@ function parseHash(arr) {
   return out;
 }
 
-module.exports = { kv, FAM_RE, famKey, parseHash };
+module.exports = { kv, FAM_RE, APP_RE, famKey, parseHash };

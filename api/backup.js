@@ -36,6 +36,8 @@ module.exports = async (req, res) => {
       if (!FAM_RE.test(f)) continue;
       const fields = parseHash(await kv(["HGETALL", famKey(f)]));
       await kv(["SET", bakKey(f, day), JSON.stringify(fields), "EX", String(KEEP_SEC)]);
+      const gugu = parseHash(await kv(["HGETALL", famKey(f, "gugu")]));
+      if (Object.keys(gugu).length) await kv(["SET", "kmb:bakg:" + f + ":" + day, JSON.stringify(gugu), "EX", String(KEEP_SEC)]);
       n++;
     }
     return res.status(200).json({ ok: true, day, families: n });
